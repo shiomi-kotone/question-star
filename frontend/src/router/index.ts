@@ -27,6 +27,7 @@ const surveyPages: Record<string, () => Promise<RouteComponent>> = {
   'survey-responses': () => import('@/views/survey/ResponsesView.vue'),
   'survey-stream': () => import('@/views/survey/StreamView.vue'),
   'survey-analysis': () => import('@/views/survey/AnalysisView.vue'),
+  'survey-report': () => import('@/views/survey/ReportView.vue'),
 }
 
 const router = createRouter({

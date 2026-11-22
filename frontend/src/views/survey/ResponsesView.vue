@@ -8,6 +8,7 @@ import AiMark from '@/ai/AiMark.vue'
 import { blockLabel, buildAnswerList, describeAssignments, endingLabel, rawAnswerList } from '@/analysis/answers'
 import { formatDateTime, formatDuration, MISSING } from '@/analysis/format'
 import { responseStateFilters, responseStateLabels } from '@/analysis/labels'
+import { qualityLabel, qualityNote } from '@/analysis/quality'
 import { getResponse, invalidateResponse, listResponses, restoreResponse, type ResponseDetail, type ResponseSummary } from '@/api/analysis'
 import type { ApiError } from '@/api/http'
 import UiDrawer from '@/components/ui/UiDrawer.vue'
@@ -188,7 +189,7 @@ onMounted(() => void load())
                 <th scope="col">提交时间</th>
                 <th scope="col" class="num">用时</th>
                 <th scope="col" class="num">版本</th>
-                <th scope="col">质量标记</th>
+                <th scope="col">质量</th>
               </tr>
             </thead>
             <tbody>
@@ -198,7 +199,10 @@ onMounted(() => void load())
                 <td class="mono nowrap">{{ formatDateTime(row.submittedAt) }}</td>
                 <td class="mono num nowrap">{{ formatDuration(row.durationMs) }}</td>
                 <td class="mono num">{{ row.versionNumber === null ? MISSING : `v${row.versionNumber}` }}</td>
-                <td class="flags">{{ row.flags.length ? row.flags.map((flag) => flag.message).join('；') : MISSING }}</td>
+                <td class="flags">
+                  <span class="grade" :data-level="row.quality?.level ?? 'ok'">{{ qualityLabel(row.quality) }}</span>
+                  <span v-if="row.flags.length" class="flag-text">{{ row.flags.map((flag) => flag.message).join('；') }}</span>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -225,11 +229,11 @@ onMounted(() => void load())
         </dl>
 
         <section>
-          <h3>质量标记</h3>
+          <h3>质量</h3>
+          <p class="grade-line"><span class="grade" :data-level="detail.quality?.level ?? 'ok'">{{ qualityLabel(detail.quality) }}</span>{{ qualityNote(detail.quality) }}</p>
           <ul v-if="detail.flags.length" class="flag-list">
             <li v-for="flag in detail.flags" :key="flag.code"><span class="mono code">{{ flag.code }}</span>{{ flag.message }}</li>
           </ul>
-          <p v-else class="hint">没有质量标记。</p>
         </section>
 
         <section v-if="assignments.length">
@@ -422,9 +426,38 @@ th {
 }
 
 .flags {
-  max-width: 18rem;
-  color: var(--warning);
+  max-width: 20rem;
   overflow-wrap: anywhere;
+}
+
+/* 质量等级（SEC-07）：正常用弱化的字色，存疑和高度存疑用警示色，高度存疑再加粗。只是标记，不用红色。 */
+.grade {
+  display: inline-block;
+  margin-right: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--secondary);
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+  line-height: 1.8;
+  white-space: nowrap;
+}
+
+.grade[data-level='doubtful'],
+.grade[data-level='poor'] {
+  color: var(--warning);
+}
+
+.grade[data-level='poor'] {
+  font-weight: 600;
+}
+
+.flag-text {
+  color: var(--warning);
+}
+
+.grade-line {
+  margin: 0 0 var(--space-2);
 }
 
 .pager-wrap {

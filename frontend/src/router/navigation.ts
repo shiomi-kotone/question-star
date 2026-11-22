@@ -19,6 +19,7 @@ export const surveyNav: SurveyNavItem[] = [
   { name: 'survey-responses', path: 'responses', label: '答卷', pageId: 'P-37', summary: '答卷明细和质量标记' },
   { name: 'survey-stream', path: 'stream', label: '水流', pageId: 'P-44', summary: '答卷在流程上的流向和流失点' },
   { name: 'survey-analysis', path: 'analysis', label: '分析', pageId: 'P-39', summary: '基础统计和交叉分析' },
+  { name: 'survey-report', path: 'report', label: '报告', pageId: 'P-40', summary: '按研究问题组织的研究报告' },
 ]
 
 /** 问卷所属场景包的专用页面加上通用页面。路由照常注册，直接打开地址也能进，页面自己说明类型不符。 */

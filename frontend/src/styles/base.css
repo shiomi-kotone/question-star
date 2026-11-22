@@ -203,3 +203,24 @@ input[type='radio'] {
     scroll-behavior: auto !important;
   }
 }
+
+/* 打印和存为 PDF（RPT-04）：去掉导航和按钮，去掉阴影，研究报告每章从新的一页开始。配色由页面在打印前切到浅色。 */
+@media print {
+  [data-print='hide'] {
+    display: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-shadow: none !important;
+  }
+
+  .print-break {
+    break-before: page;
+  }
+
+  .print-keep {
+    break-inside: avoid;
+  }
+}

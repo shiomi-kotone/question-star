@@ -15,6 +15,8 @@ import com.wenqu.core.ai.ModelGateway.ModelUnavailableException;
 import com.wenqu.core.ai.RandomGroups;
 import com.wenqu.core.ai.ReviewRewrite;
 import com.wenqu.core.ai.SurveyDraftConverter;
+import com.wenqu.coding.CodingService;
+import com.wenqu.core.coding.CodingSuggestions;
 import com.wenqu.core.stats.Robustness;
 import com.wenqu.core.scale.ScaleDefinition;
 import com.wenqu.scale.ScaleLibraryService;
@@ -84,6 +86,7 @@ public class AiService {
     private final SurveyService surveys;
     private final AnalysisService analysis;
     private final ScaleLibraryService library;
+    private final CodingService coding;
     private final InsightVerifier verifier = new InsightVerifier();
     private final Map<String, Cached> classifyCache = Collections.synchronizedMap(new LinkedHashMap<>(256, 0.75f, true) {
         @Override
@@ -93,7 +96,8 @@ public class AiService {
     });
 
     public AiService(ModelGateway gateway, @Value("${wenqu.ai.enabled:true}") boolean enabled, JsonColumns json, DraftCompiler compiler,
-            SurveyService surveys, AnalysisService analysis, ScaleLibraryService library) {
+            SurveyService surveys, AnalysisService analysis, ScaleLibraryService library, CodingService coding) {
+        this.coding = coding;
         this.gateway = gateway;
         this.enabled = enabled;
         this.json = json;
@@ -523,6 +527,62 @@ public class AiService {
                         confidence.doubleValue(), String.valueOf(entry.get("reason")), answer.model()));
             }
         }
+    }
+
+    public record CodebookSuggestion(List<CodingSuggestions.Theme> themes, String model) {}
+
+    /** sent 发给模型的回答数，coded 模型返回了的回答数（没返回的下次再试），remaining 还没让 AI 看过的回答数。 */
+    public record CodingRun(int sent, int coded, int remaining, String model) {}
+
+    /**
+     * AI-15：为一道开放题建议编码表。只发这道题的回答文字（AI-08 脱敏），不发答卷编号和其他题的答案；
+     * 返回的是建议，研究者选中的才加进编码表。
+     */
+    public CodebookSuggestion suggestCodebook(Long surveyId, String itemCode) {
+        requireSurvey(draftTree(surveyId));
+        List<CodingService.Text> texts = coding.texts(surveyId, itemCode);
+        String title = coding.title(surveyId, itemCode);
+        if (texts.isEmpty()) {
+            throw new BusinessException(HttpStatus.CONFLICT, "NO_RESPONSES", "这道题还没有文字回答");
+        }
+        Set<String> existing = coding.labels(surveyId, itemCode).keySet();
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("question", title);
+        payload.put("existingCodes", existing);
+        payload.put("answers", CodingSuggestions.payload(texts.stream().map(CodingService.Text::text).toList()));
+        Answer answer = callJson("coding-codebook", Prompts.CODING_VERSION, Prompts.CODEBOOK_SYSTEM, "这道开放题和它的回答（JSON）：\n" + json.write(payload),
+                Prompts.CODEBOOK_SCHEMA, Effort.MEDIUM, 4000);
+        return new CodebookSuggestion(CodingSuggestions.themes(answer.data(), existing), answer.model());
+    }
+
+    /** AI-15：按编码表给还没让 AI 看过的回答一批建议。建议单独存，研究者的编码不动。 */
+    public CodingRun suggestCodes(Long surveyId, String itemCode) {
+        requireSurvey(draftTree(surveyId));
+        Map<String, Long> labels = coding.labels(surveyId, itemCode);
+        if (labels.isEmpty()) {
+            throw new BusinessException(HttpStatus.CONFLICT, "CODING_NO_CODES", "先建立编码表，再让 AI 归类");
+        }
+        List<CodingService.Text> pending = coding.pendingForAi(surveyId, itemCode);
+        if (pending.isEmpty()) {
+            return new CodingRun(0, 0, 0, null);
+        }
+        List<Map<String, Object>> codebook = new ArrayList<>();
+        labels.keySet().forEach(label -> codebook.add(Map.of("label", label)));
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("question", coding.title(surveyId, itemCode));
+        payload.put("codebook", codebook);
+        payload.put("answers", CodingSuggestions.payload(pending.stream().map(CodingService.Text::text).toList()));
+        Answer answer = callJson("coding-assign", Prompts.CODING_VERSION, Prompts.CODING_ASSIGN_SYSTEM, "编码表和回答（JSON）：\n" + json.write(payload),
+                Prompts.CODING_ASSIGN_SCHEMA, Effort.MEDIUM, 8000);
+        Map<Integer, Set<String>> assigned = CodingSuggestions.assignments(answer.data(), pending.size(), labels.keySet());
+        Map<Long, Set<Long>> suggestions = new LinkedHashMap<>();
+        assigned.forEach((index, chosen) -> {
+            Set<Long> ids = new HashSet<>();
+            chosen.forEach(label -> ids.add(labels.get(label)));
+            suggestions.put(pending.get(index).responseId(), ids);
+        });
+        coding.saveAiSuggestions(itemCode, suggestions, answer.model());
+        return new CodingRun(pending.size(), suggestions.size(), coding.remainingForAi(surveyId, itemCode), answer.model());
     }
 
     /** AI-16、AI-24、AI-25：模型只拿到统计结果，不接触答卷。没通过校验的结论打回重写一次，仍不通过就标红。 */

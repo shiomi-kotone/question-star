@@ -21,8 +21,10 @@ public class AnalysisController {
 
     private final ResponseService responses;
     private final AnalysisService analysis;
+    private final ReportService reports;
 
-    public AnalysisController(ResponseService responses, AnalysisService analysis) {
+    public AnalysisController(ResponseService responses, AnalysisService analysis, ReportService reports) {
+        this.reports = reports;
         this.responses = responses;
         this.analysis = analysis;
     }
@@ -59,6 +61,16 @@ public class AnalysisController {
     @PostMapping("/responses/{id}/restore")
     public ResponseDetail restore(@PathVariable Long id) {
         return responses.restore(id);
+    }
+
+    /** RES-04、RPT-04：按研究问题分章的研究报告，范围参数同分题统计。 */
+    @GetMapping("/surveys/{id}/analysis/report")
+    public Map<String, Object> report(
+            @PathVariable Long id,
+            @RequestParam(required = false) Long versionId,
+            @RequestParam(required = false) String filter,
+            @RequestParam(defaultValue = "false") boolean excludeFlagged) {
+        return reports.report(id, versionId, filter, excludeFlagged);
     }
 
     @GetMapping("/surveys/{id}/analysis/summary")

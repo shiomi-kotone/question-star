@@ -76,6 +76,10 @@ public class PurgeService {
         jdbc.update("UPDATE survey_template SET source_survey_id = NULL, source_version = NULL WHERE source_survey_id = ?", surveyId);
         jdbc.update("UPDATE ai_call SET survey_id = NULL WHERE survey_id = ?", surveyId);
         jdbc.update("DELETE FROM survey_event WHERE survey_id = ?", surveyId);
+        // 开放题编码（RSP-07）挂在答卷上，先删
+        jdbc.update("DELETE FROM text_coding WHERE response_id IN (SELECT id FROM response WHERE survey_id = ?)", surveyId);
+        jdbc.update("DELETE FROM text_coding_state WHERE response_id IN (SELECT id FROM response WHERE survey_id = ?)", surveyId);
+        jdbc.update("DELETE FROM text_code WHERE survey_id = ?", surveyId);
         jdbc.update("DELETE FROM response WHERE survey_id = ?", surveyId);
         jdbc.update("DELETE FROM distribution WHERE survey_id = ?", surveyId);
         jdbc.update("UPDATE survey SET draft_version_id = NULL, published_version_id = NULL WHERE id = ?", surveyId);

@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.wenqu.common.BusinessException;
 import com.wenqu.common.JsonColumns;
+import com.wenqu.core.runtime.QualityGrade;
 import com.wenqu.survey.SurveyAccess;
 import com.wenqu.survey.SurveyEntities.ResponseRow;
 import com.wenqu.survey.SurveyEntities.SurveyRow;
@@ -88,8 +89,9 @@ public class ResponseService {
     }
 
     private ResponseItem item(ResponseRow row, Map<Long, Integer> numbers) {
+        List<Object> flags = json.list(row.getQualityFlags());
         return new ResponseItem(row.getId(), row.getState(), JsonColumns.instant(row.getSubmittedAt()), JsonColumns.instant(row.getStartedAt()),
-                row.getDurationMs(), numbers.get(row.getVersionId()), json.list(row.getQualityFlags()), json.map(row.getAnswers()));
+                row.getDurationMs(), numbers.get(row.getVersionId()), flags, QualityGrade.of(flags), json.map(row.getAnswers()));
     }
 
     public ResponseDetail detail(Long id) {
@@ -154,17 +156,19 @@ public class ResponseService {
 
     private ResponseDetail toDetail(ResponseRow row) {
         VersionRow version = versions.selectById(row.getVersionId());
+        List<Object> flags = json.list(row.getQualityFlags());
         return new ResponseDetail(row.getId(), row.getState(), JsonColumns.instant(row.getSubmittedAt()), JsonColumns.instant(row.getStartedAt()),
-                row.getDurationMs(), version.getNumber(), json.list(row.getQualityFlags()), json.map(row.getAnswers()),
+                row.getDurationMs(), version.getNumber(), flags, QualityGrade.of(flags), json.map(row.getAnswers()),
                 json.list(row.getPath()), json.map(row.getComputed()), json.map(row.getHiddenFields()), row.getEnding(), json.map(row.getAssignments()));
     }
 
     public record ResponsePage(List<ResponseItem> items, long total) {}
 
+    /** quality 是质量等级（SEC-07），由 flags 汇总。 */
     public record ResponseItem(Long id, String state, Instant submittedAt, Instant startedAt, Long durationMs, Integer versionNumber,
-            List<Object> flags, Map<String, Object> answers) {}
+            List<Object> flags, QualityGrade.Grade quality, Map<String, Object> answers) {}
 
     public record ResponseDetail(Long id, String state, Instant submittedAt, Instant startedAt, Long durationMs, Integer versionNumber,
-            List<Object> flags, Map<String, Object> answers, List<Object> path, Map<String, Object> computed,
+            List<Object> flags, QualityGrade.Grade quality, Map<String, Object> answers, List<Object> path, Map<String, Object> computed,
             Map<String, Object> hiddenFields, String ending, Map<String, Object> assignments) {}
 }

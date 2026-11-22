@@ -11,6 +11,7 @@ import { isSmallSample } from '@/analysis/crosstab'
 import { formatCount } from '@/analysis/format'
 import InsightPanel from '@/ai/InsightPanel.vue'
 import PackagePanel from '@/analysis/PackagePanel.vue'
+import CodingPanel from '@/coding/CodingPanel.vue'
 import {
   getSummary,
   type AnalysisScope,
@@ -158,6 +159,7 @@ onMounted(() => {
             <SummaryCard v-for="result in summary.results" :key="result.id" :result="result" />
           </div>
         </section>
+        <CodingPanel :survey-id="surveyId" />
         <CrosstabPanel
           :survey-id="surveyId"
           :results="summary.results"

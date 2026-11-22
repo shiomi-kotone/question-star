@@ -87,7 +87,7 @@ watch(
 
 <template>
   <div class="layout">
-    <div ref="topbar" class="topbar" :class="{ 'is-lifted': lifted }">
+    <div ref="topbar" class="topbar" :class="{ 'is-lifted': lifted }" data-print="hide">
       <header class="header">
         <div class="identity">
           <RouterLink to="/app" class="back" aria-label="返回工作台">

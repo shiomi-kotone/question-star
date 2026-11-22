@@ -25,6 +25,13 @@ export interface ResponseFlag {
   message: string
 }
 
+/** 答卷质量等级（SEC-07）：signals 是独立信号的种数，reasons 是每条信号的说明。 */
+export interface ResponseQuality {
+  level: 'ok' | 'doubtful' | 'poor'
+  signals: number
+  reasons: string[]
+}
+
 export interface ResponseSummary {
   id: number
   state: string
@@ -33,6 +40,7 @@ export interface ResponseSummary {
   durationMs: number | null
   versionNumber: number | null
   flags: ResponseFlag[]
+  quality: ResponseQuality
   answers: Record<string, Value>
 }
 
@@ -442,6 +450,47 @@ export interface CorrelationResult {
   variables: Array<{ code: string; label: string; kind: string; n: number }>
   pairs: CorrelationPair[]
   notes: string[]
+}
+
+/** 研究报告（RES-04）里的一道题。origin 是 scale、scale_degraded、framework、ai_untouched、ai_edited、self 之一。 */
+export interface ReportEntry {
+  code: string
+  title: string
+  type: string
+  resultId: string | null
+  origin: string
+  originLabel: string
+  whyAsked: string | null
+}
+
+export interface ReportChapter {
+  id: string
+  text: string
+  analysisPlan: string | null
+  items: ReportEntry[]
+}
+
+export interface ResearchReport {
+  title: string
+  kind: string
+  n: number
+  versionNumber: number
+  versions: number[]
+  filter: string | null
+  excludeFlagged: boolean
+  generatedAt: string
+  chapters: ReportChapter[]
+  background: ReportEntry[]
+  unlinked: ReportEntry[]
+  empty: ReportChapter[]
+  provenance: Record<string, number>
+  scales: Array<{ scaleId: string; version: string; name: string | null; status: string }>
+  results: Record<string, SummaryResult>
+  robustness: Record<string, { overall: RobustnessVerdict; scenarios: Array<{ label: string; verdict: RobustnessVerdict }> }>
+}
+
+export async function getReport(surveyId: number | string, scope: AnalysisScope) {
+  return (await http.get<ResearchReport>(`/surveys/${surveyId}/analysis/report`, { params: scope })).data
 }
 
 /** 可复现包（RPT-10）：范围和选择同分析页，返回下载的文件名。 */

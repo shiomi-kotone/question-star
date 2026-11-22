@@ -59,6 +59,18 @@ public class AiController {
         return ai.classify(id, request.framework());
     }
 
+    /** AI-15：开放题的编码表建议。 */
+    @PostMapping("/surveys/{id}/coding/{item}/codebook")
+    public AiService.CodebookSuggestion codebook(@PathVariable Long id, @PathVariable String item) {
+        return ai.suggestCodebook(id, item);
+    }
+
+    /** AI-15：按编码表给还没让 AI 看过的回答一批归类建议。 */
+    @PostMapping("/surveys/{id}/coding/{item}/suggest")
+    public AiService.CodingRun suggestCodes(@PathVariable Long id, @PathVariable String item) {
+        return ai.suggestCodes(id, item);
+    }
+
     @PostMapping("/surveys/{id}/insights")
     public InsightResult insights(@PathVariable Long id, @RequestBody InsightRequest request) {
         List<CrosstabRequest> crosstabs = request.crosstabs() == null ? List.of() : request.crosstabs();

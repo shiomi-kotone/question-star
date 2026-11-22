@@ -11,7 +11,10 @@ import com.wenqu.core.compiler.CompileOptions;
 import com.wenqu.core.runtime.AccessPassword;
 import com.wenqu.core.runtime.AnswerValidator;
 import com.wenqu.core.runtime.DistributionAccess.Status;
+import com.wenqu.core.runtime.ContradictionCheck;
 import com.wenqu.core.runtime.QualityChecker;
+import com.wenqu.core.scale.ScaleCatalog;
+import com.wenqu.core.scale.ScaleDefinition;
 import com.wenqu.core.runtime.RandomAssigner;
 import com.wenqu.core.runtime.SurveyWalker;
 import com.wenqu.core.survey.QuestionTypes;
@@ -72,9 +75,12 @@ public class FillService {
     private final ResultService results;
     private final EchoService echoes;
     private final SurveyEvents events;
+    private final ScaleCatalog scales;
 
     public FillService(SurveyMapper surveys, VersionMapper versions, DistributionMapper distributions, ResponseMapper responses, JsonColumns json,
-                       ReceiptService receipts, DistributionGate gate, InterviewService interviews, SurveyEvents events, ResultService results, EchoService echoes) {
+                       ReceiptService receipts, DistributionGate gate, InterviewService interviews, SurveyEvents events, ResultService results, EchoService echoes,
+                       ScaleCatalog scales) {
+        this.scales = scales;
         this.echoes = echoes;
         this.results = results;
         this.events = events;
@@ -418,8 +424,25 @@ public class FillService {
         return new SubmitResult(walk.ending(), ABANDONED, null, false, null, null);
     }
 
+    /** 发布时编译报告里核对为完整原题的量表（SCL-05），反向题矛盾（SEC-06）只看这些。 */
+    @SuppressWarnings("unchecked")
+    private List<ScaleDefinition> intactScales(Long versionId) {
+        VersionRow version = versions.selectById(versionId);
+        if (version == null || version.getCheckReport() == null) {
+            return List.of();
+        }
+        List<ScaleDefinition> intact = new ArrayList<>();
+        for (Object use : (List<Object>) json.map(version.getCheckReport()).getOrDefault("scales", List.of())) {
+            if (use instanceof Map<?, ?> map && "intact".equals(map.get("status"))) {
+                scales.find(String.valueOf(map.get("scaleId")), String.valueOf(map.get("version"))).ifPresent(intact::add);
+            }
+        }
+        return intact;
+    }
+
     private SubmitResult saveCompleted(ResponseRow row, SurveyDefinition survey, SurveyWalker.Result walk, Map<String, Object> cleaned, Long durationMs) {
         List<QualityChecker.Flag> flags = new ArrayList<>(quality.check(survey, walk, cleaned, durationMs));
+        flags.addAll(ContradictionCheck.check(survey, intactScales(row.getVersionId()), cleaned));
         if (repeatedDevice(row)) {
             flags.add(new QualityChecker.Flag("SEC-12", "同一设备已经提交过答卷"));
         }

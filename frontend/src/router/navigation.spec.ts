@@ -3,7 +3,7 @@ import { surveyNav, visibleNav } from './navigation'
 
 describe('问卷内导航', () => {
   it('顺序和项目说明一致', () => {
-    expect(surveyNav.map((item) => item.label)).toEqual(['概览', '研究', '编辑', '逻辑', '外观', '投放', '答卷', '水流', '分析'])
+    expect(surveyNav.map((item) => item.label)).toEqual(['概览', '研究', '编辑', '逻辑', '外观', '投放', '答卷', '水流', '分析', '报告'])
   })
 
   it('路由名和路径不重复', () => {
