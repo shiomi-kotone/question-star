@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>问卷编辑器</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;500;600&amp;family=Noto+Serif+SC:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600&amp;family=Public+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fafaf7}
+a{color:#bd4f2e;text-decoration:none}a:hover{color:#a9452a}
+</style>
+</helmet>
+<div style="min-height: 1000px; background: #fafaf7; color: #191715; font-family: 'Lora','Noto Serif SC',serif; display: flex; flex-direction: column">
+  <header style="min-height: 56px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 24px; box-sizing: border-box; border-bottom: 1px solid #dedcd6; font-family: 'Public Sans','Noto Sans SC',sans-serif">
+    <div style="display: flex; align-items: center; gap: 12px; min-width: 0">
+      <a href="Main.dc.html" aria-label="返回工作台" style="color: #191715; display: flex"><svg width="24" height="24" viewBox="0 0 26 26" fill="none" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#191715"></circle><path d="M6 11c2.3-2 4.7-2 7 0s4.7 2 7 0M6 16c2.3-2 4.7-2 7 0s4.7 2 7 0" stroke="#fdfcf8" stroke-width="1.6" stroke-linecap="round"></path></svg></a>
+      <span style="font-family: 'Lora','Noto Serif SC',serif; font-size: 16px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">大学生使用生成式 AI 学习情况调查</span>
+      <span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 999px; background: rgba(112,154,194,0.18); color: #3b6a96; font-size: 12px; font-weight: 500"><span style="width: 6px; height: 6px; border-radius: 50%; background: #3b6a96"></span>草稿</span>
+      <span style="font-size: 12px; color: #686662; white-space: nowrap">已自动保存</span>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+      <a href="Fill.dc.html" style="height: 36px; display: inline-flex; align-items: center; padding: 0 14px; border: 1px solid #dedcd6; border-radius: 4.8px; color: #191715; font-size: 13px; font-weight: 500">预览</a>
+      <a href="Flow.dc.html" style="height: 36px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border: 1px solid #dedcd6; border-radius: 4.8px; color: #191715; font-size: 13px; font-weight: 500">检查<span style="font-family: ui-monospace,Menlo,Consolas,monospace; color: #8a5a12">3 个警告</span></a>
+      <a href="Distribute.dc.html" style="height: 36px; display: inline-flex; align-items: center; padding: 0 18px; border-radius: 4.8px; background: #bd4f2e; color: #fdfcf8; font-size: 13px; font-weight: 500">发布</a>
+    </div>
+  </header>
+  <nav aria-label="问卷导航" style="display: flex; gap: 2px; height: 42px; padding: 0 16px; border-bottom: 1px solid #dedcd6; overflow-x: auto; font-family: 'Public Sans','Noto Sans SC',sans-serif; font-size: 13px; font-weight: 500">
+    <a href="#" style="display: flex; align-items: center; padding: 0 12px; color: #686662; border-bottom: 2px solid transparent">概览</a>
+    <a href="#" style="display: flex; align-items: center; padding: 0 12px; color: #686662; border-bottom: 2px solid transparent">研究</a>
+    <a href="Editor.dc.html" aria-current="page" style="display: flex; align-items: center; padding: 0 12px; color: #191715; border-bottom: 2px solid #e37756">编辑</a>
+    <a href="Flow.dc.html" style="display: flex; align-items: center; padding: 0 12px; color: #686662; border-bottom: 2px solid transparent">逻辑</a>
+    <a href="#" style="display: flex; align-items: center; padding: 0 12px; color: #686662; border-bottom: 2px solid transparent">外观</a>
+    <a href="Distribute.dc.html" style="display: flex; align-items: center; padding: 0 12px; color: #686662; border-bottom: 2px solid transparent">投放</a>
+    <a href="#" style="display: flex; align-items: center; padding: 0 12px; color: #686662; border-bottom: 2px solid transparent">答卷</a>
+    <a href="Analysis.dc.html" style="display: flex; align-items: center; padding: 0 12px; color: #686662; border-bottom: 2px solid transparent">分析</a>
+    <a href="#" style="display: flex; align-items: center; padding: 0 12px; color: #686662; border-bottom: 2px solid transparent">报告</a>
+    <a href="#" style="display: flex; align-items: center; padding: 0 12px; color: #686662; border-bottom: 2px solid transparent">设置</a>
+  </nav>
+
+  <div style="flex: 1; display: flex; flex-wrap: wrap; align-items: stretch; min-height: 0">
+    <aside aria-label="题型和大纲" style="flex: 1 1 248px; max-width: 280px; box-sizing: border-box; padding: 18px 16px; background: #f2f0ea; border-right: 1px solid #dedcd6; font-family: 'Public Sans','Noto Sans SC',sans-serif">
+      <sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+        <div style="margin-bottom: 16px">
+          <p style="margin: 0 0 8px; font-size: 12px; font-weight: 500; color: #686662">{{g.name}}</p>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+            <sc-for list="{{g.items}}" as="t" hint-placeholder-count="4">
+              <button style="height: 34px; border: 1px solid #dedcd6; border-radius: 4.8px; background: #fdfcf8; color: #191715; font-family: 'Public Sans','Noto Sans SC',sans-serif; font-size: 13px; cursor: grab">{{t}}</button>
+            </sc-for>
+          </div>
+        </div>
+      </sc-for>
+      <p style="display: flex; justify-content: space-between; margin: 20px 0 8px; padding-top: 16px; border-top: 1px solid #dedcd6; font-size: 12px; font-weight: 500; color: #686662"><span>大纲</span><span>填写负担</span></p>
+      <sc-for list="{{outline}}" as="o" hint-placeholder-count="6">
+        <a href="#" style="display: flex; gap: 8px; align-items: baseline; padding: 5px 0; color: #191715; font-size: 13px"><span style="font-family: ui-monospace,Menlo,Consolas,monospace; font-size: 12px; color: #686662">{{o.no}}</span><span>{{o.label}}</span><span aria-label="负担{{o.load}}" style="margin-left: auto; align-self: center; flex: none; width: {{o.w}}px; height: 6px; border-radius: 3px; background: {{o.c}}"></span></a>
+      </sc-for>
+    </aside>
+
+    <main style="flex: 999 1 520px; min-width: 0; box-sizing: border-box; padding: 28px 32px; display: flex; flex-direction: column; align-items: center; gap: 16px">
+      <div style="width: 100%; max-width: 720px; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; align-items: center; gap: 10px">
+          <span style="font-family: ui-monospace,Menlo,Consolas,monospace; font-size: 12px; padding: 3px 6px; background: #e8e6e0; border-radius: 3px">02</span>
+          <h2 style="margin: 0; font-size: 20px; font-weight: 500">基本情况</h2>
+          <span style="font-family: 'Public Sans','Noto Sans SC',sans-serif; font-size: 12px; color: #686662">第 2 页 · 2 题</span>
+        </div>
+
+        <article style="padding: 20px 22px; background: #fdfcf8; border: 1px solid #dedcd6; border-radius: 4.8px; box-shadow: 0 1px 2px rgba(25,23,21,0.05), 0 6px 16px -10px rgba(25,23,21,0.18)">
+          <h3 style="margin: 0 0 14px; font-size: 16px; line-height: 1.6; font-weight: 500"><span style="font-family: ui-monospace,Menlo,Consolas,monospace; font-size: 13px; color: #686662; margin-right: 8px">Q2</span>你目前的年级是？<span style="color: #c53732; margin-left: 4px">*</span></h3>
+          <p style="margin: -6px 0 12px; font-family: 'Public Sans','Noto Sans SC',sans-serif; font-size: 12px; color: #686662"><span style="font-weight: 500; color: #a9452a">研究问题 1</span> · 用来比较不同年级之间的差异</p>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px">
+            <sc-for list="{{grades}}" as="c" hint-placeholder-count="5">
+              <div style="display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border: 1px solid #dedcd6; border-radius: 4.8px; font-size: 14px"><span style="width: 14px; height: 14px; border: 1.5px solid #686662; border-radius: 50%"></span>{{c}}</div>
+            </sc-for>
+          </div>
+        </article>
+
+        <article aria-current="true" style="padding: 20px 22px; background: #fdfcf8; border: 1px solid #e37756; outline: 2px solid #e37756; outline-offset: 0; border-radius: 4.8px">
+          <div style="display: flex; justify-content: space-between; gap: 12px; align-items: flex-start">
+            <h3 style="margin: 0 0 14px; font-size: 16px; line-height: 1.6; font-weight: 500"><span style="font-family: ui-monospace,Menlo,Consolas,monospace; font-size: 13px; color: #686662; margin-right: 8px">Q3</span>你是否在学习中使用过生成式 AI？<span style="color: #c53732; margin-left: 4px">*</span></h3>
+            <span style="flex: none; display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 999px; background: rgba(227,119,86,0.12); color: #a9452a; font-family: 'Public Sans','Noto Sans SC',sans-serif; font-size: 12px; font-weight: 500">控制 2 条分支</span>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px">
+            <div style="flex: 1 1 200px; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border: 1px solid #dedcd6; border-radius: 4.8px; font-size: 14px"><span style="width: 14px; height: 14px; border: 1.5px solid #686662; border-radius: 50%"></span>是</div>
+            <div style="flex: 1 1 200px; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border: 1px solid #dedcd6; border-radius: 4.8px; font-size: 14px"><span style="width: 14px; height: 14px; border: 1.5px solid #686662; border-radius: 50%"></span>否</div>
+          </div>
+        </article>
+
+        <div style="display: flex; align-items: center; gap: 10px; margin-top: 8px">
+          <span style="font-family: ui-monospace,Menlo,Consolas,monospace; font-size: 12px; padding: 3px 6px; background: #e8e6e0; border-radius: 3px">04</span>
+          <h2 style="margin: 0; font-size: 20px; font-weight: 500">使用情况</h2>
+          <span style="font-family: 'Public Sans','Noto Sans SC',sans-serif; font-size: 12px; color: #686662">仅用过 AI 的同学可见</span>
+        </div>
+
+        <article style="padding: 20px 22px; background: #fdfcf8; border: 1px solid #dedcd6; border-radius: 4.8px; box-shadow: 0 1px 2px rgba(25,23,21,0.05), 0 6px 16px -10px rgba(25,23,21,0.18)">
+          <div style="display: flex; justify-content: space-between; gap: 12px; align-items: flex-start">
+            <h3 style="margin: 0 0 8px; font-size: 16px; line-height: 1.6; font-weight: 500"><span style="font-family: ui-monospace,Menlo,Consolas,monospace; font-size: 13px; color: #686662; margin-right: 8px">Q9</span>使用 AI 学习时，最让你担心的是什么？</h3>
+            <span style="flex: none; display: inline-flex; align-items: center; gap: 5px; height: 24px; color: #a9452a; font-family: 'Public Sans','Noto Sans SC',sans-serif; font-size: 12px; font-weight: 500"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"></path></svg>AI 访谈题</span>
+          </div>
+          <div style="min-height: 72px; box-sizing: border-box; padding: 10px 12px; background: #edebe6; border-radius: 4.8px; color: #686662; font-size: 14px">填写者作答后，AI 最多追问 2 次</div>
+          <p style="margin: 10px 0 0; font-family: 'Public Sans','Noto Sans SC',sans-serif; font-size: 12px; color: #686662">AI 不可用时，自动退回普通文本题</p>
+        </article>
+      </div>
+    </main>
+
+    <aside aria-label="属性设置" style="flex: 1 1 300px; max-width: 340px; box-sizing: border-box; padding: 0 20px 20px; border-left: 1px solid #dedcd6; font-family: 'Public Sans','Noto Sans SC',sans-serif">
+      <div role="tablist" aria-label="设置分类" style="display: flex; gap: 2px; height: 44px; margin: 0 -8px 18px; border-bottom: 1px solid #dedcd6; font-size: 13px; font-weight: 500">
+        <button role="tab" aria-selected="false" style="padding: 0 10px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #686662; font: inherit; cursor: pointer">题目</button>
+        <button role="tab" aria-selected="true" style="padding: 0 10px; border: 0; border-bottom: 2px solid #e37756; background: transparent; color: #191715; font: inherit; cursor: pointer">逻辑</button>
+        <button role="tab" aria-selected="false" style="padding: 0 10px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #686662; font: inherit; cursor: pointer">校验</button>
+      </div>
+
+      <label style="display: block; margin-bottom: 18px"><span style="display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500">变量名</span><input value="用过AI" style="width: 100%; height: 36px; box-sizing: border-box; padding: 0 10px; border: 1px solid #dedcd6; border-radius: 4.8px; background: #fdfcf8; color: #191715; font-family: ui-monospace,Menlo,Consolas,monospace; font-size: 13px"></label>
+
+      <h3 style="margin: 0 0 8px; font-size: 13px; font-weight: 500">后续走向</h3>
+      <div style="padding: 12px; background: #f2f0ea; border: 1px solid #dedcd6; border-radius: 4.8px; margin-bottom: 8px; font-size: 13px; line-height: 1.7">
+        <p style="margin: 0">选择 <strong style="font-weight: 600">是</strong></p>
+        <p style="margin: 0; color: #686662">进入随机分组，再到“使用情况”</p>
+      </div>
+      <div style="padding: 12px; background: #f2f0ea; border: 1px solid #dedcd6; border-radius: 4.8px; margin-bottom: 12px; font-size: 13px; line-height: 1.7">
+        <p style="margin: 0">选择 <strong style="font-weight: 600">否</strong></p>
+        <p style="margin: 0; color: #686662">跳到“未使用原因”</p>
+      </div>
+      <button style="width: 100%; height: 36px; border: 1px dashed #686662; border-radius: 4.8px; background: transparent; color: #191715; font-family: 'Public Sans','Noto Sans SC',sans-serif; font-size: 13px; cursor: pointer">添加条件</button>
+
+      <h3 style="margin: 22px 0 8px; font-size: 13px; font-weight: 500">表达式</h3>
+      <code style="display: block; padding: 10px 12px; background: #edebe6; border-radius: 4.8px; font-family: ui-monospace,Menlo,Consolas,monospace; font-size: 12px; line-height: 1.7; word-break: break-all">{用过AI} = true</code>
+      <p style="margin: 8px 0 0; font-size: 12px; line-height: 1.6; color: #686662">读作：选择“是”的同学。</p>
+    </aside>
+  </div>
+
+  <footer style="min-height: 44px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 24px; border-top: 1px solid #dedcd6; background: #f2f0ea; font-family: 'Public Sans','Noto Sans SC',sans-serif; font-size: 13px">
+    <span><span style="color: #8a5a12; font-weight: 600">3 个警告</span><span style="color: #686662; margin-left: 12px">声明匿名但按设备限制；Q6 没有对应研究问题</span></span>
+    <a href="Flow.dc.html" style="color: #a9452a; font-weight: 500">打开问题面板</a>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      groups: [
+        { name: '选择', items: ['单选', '多选', '下拉', '是否'] },
+        { name: '填写', items: ['单行文本', '多行文本', '数字', '日期'] },
+        { name: '量表', items: ['星级', 'NPS', '李克特', '矩阵'] },
+        { name: '研究与 AI', items: ['知情同意', '说明文字', 'AI 访谈', '更多题型'] }
+      ],
+      outline: [
+        { no: '01', label: '知情同意', load: '低', w: 12, c: '#6d8752' },
+        { no: '02', label: '基本情况', load: '低', w: 18, c: '#6d8752' },
+        { no: '03', label: '使用场景 A / B', load: '低', w: 14, c: '#6d8752' },
+        { no: '04', label: '使用情况', load: '偏高', w: 46, c: '#eca851' },
+        { no: '05', label: '未使用原因', load: '低', w: 18, c: '#6d8752' },
+        { no: '06', label: '总体评价', load: '低', w: 12, c: '#6d8752' }
+      ],
+      grades: ['大一', '大二', '大三', '大四', '研究生']
+    };
+  }
+}
+</script>
+</body>
+</html>

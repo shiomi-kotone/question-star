@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "1.0",
+  "id": "framework-servqual",
+  "version": "1",
+  "kind": "framework",
+  "name": { "zh": "服务质量框架", "en": "SERVQUAL" },
+  "abbreviation": "SERVQUAL",
+  "citation": {
+    "original": "Parasuraman, A., Zeithaml, V. A., & Berry, L. L. (1988). SERVQUAL: A multiple-item scale for measuring consumer perceptions of service quality. Journal of Retailing, 64(1), 12-40."
+  },
+  "license": {
+    "category": "terms_required",
+    "usage": "embed",
+    "publicRepoAllowed": true,
+    "terms": "这里只收录维度名称和编写建议，不含原量表题目。原量表的题目受其版权约束。",
+    "checkedAt": "2026-11-10"
+  },
+  "audience": { "sensitivity": "neutral", "feedbackAllowed": false },
+  "transcription": { "status": "not_applicable" },
+  "dimensions": [
+    {
+      "id": "assurance",
+      "name": { "zh": "保证性", "en": "Assurance" },
+      "guidance": "了解用户是否信任服务方的专业能力，以及办理业务时是否感到安心。"
+    },
+    {
+      "id": "empathy",
+      "name": { "zh": "共情性", "en": "Empathy" },
+      "guidance": "了解服务方是否把用户当作个体对待，能否理解用户的具体需要。"
+    },
+    {
+      "id": "reliability",
+      "name": { "zh": "可靠性", "en": "Reliability" },
+      "guidance": "了解服务方能否准确、按时地完成承诺的内容，出错的频率如何。"
+    },
+    {
+      "id": "responsiveness",
+      "name": { "zh": "响应性", "en": "Responsiveness" },
+      "guidance": "了解用户提出需求后得到回应的速度，以及服务人员是否乐于协助。"
+    },
+    {
+      "id": "tangibles",
+      "name": { "zh": "有形性", "en": "Tangibles" },
+      "guidance": "了解用户能直接接触到的部分，比如场地、设备、资料和人员形象。"
+    }
+  ]
+}

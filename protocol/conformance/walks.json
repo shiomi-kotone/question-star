@@ -1,0 +1,431 @@
+[
+  {
+    "survey": "surveys/logic.json", "name": "未成年跳到结束页",
+    "answers": {"年龄": 17}, "hidden": {}, "assignments": {},
+    "expected": {
+      "path": ["b_start"], "items": ["i_intro", "i_age"], "ending": "end_minor",
+      "required": ["i_age"], "computed": {"总分": null, "来源标记": "未知"}
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "18岁不跳转但不同意就结束",
+    "answers": {"年龄": 18, "同意": false}, "hidden": {}, "assignments": {},
+    "expected": {
+      "path": ["b_start"], "items": ["i_intro", "i_age", "i_consent"], "ending": "end_declined",
+      "required": ["i_age", "i_consent"]
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "全部未作答走默认路径",
+    "answers": {}, "hidden": {}, "assignments": {},
+    "expected": {
+      "path": ["b_start", "b_batch", "b_profile", "b_low", "b_a", "b_x", "b_y", "b_last", "b_tail"],
+      "items": ["i_intro", "i_age", "i_consent", "i_batch", "i_role", "i_years", "i_mentor", "i_freq", "i_scenes", "i_extra", "i_low", "i_a", "i_x", "i_y", "i_nps", "i_after", "i_tail"],
+      "ending": "end_done",
+      "required": ["i_age", "i_consent", "i_role", "i_freq", "i_nps"],
+      "disabled": ["i_years", "i_mentor"],
+      "computed": {"总分": null, "等级分": null, "等级": "低", "实验组": "A", "顺序": "X,Y", "来源标记": "未知"}
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "学生高分完整路径",
+    "answers": {"年龄": 20, "同意": true, "身份": "student", "专业": "计算机", "频率": "often", "场景": ["a", "b"], "备注": "无", "满意度": {"a": "high", "b": "mid", "c": "low"}, "偏好": {"x": "l", "y": "r"}, "推荐": 9, "补充": "好"},
+    "hidden": {}, "assignments": {},
+    "expected": {
+      "path": ["b_start", "b_batch", "b_profile", "b_rating", "b_high", "b_a", "b_x", "b_y", "b_last", "b_tail"],
+      "items": ["i_intro", "i_age", "i_consent", "i_batch", "i_role", "i_major", "i_years", "i_mentor", "i_freq", "i_scenes", "i_extra", "i_sat", "i_pref", "i_high", "i_a", "i_x", "i_y", "i_nps", "i_after", "i_tail"],
+      "ending": "end_done",
+      "required": ["i_age", "i_consent", "i_role", "i_freq", "i_extra", "i_sat", "i_nps"],
+      "disabled": ["i_years", "i_mentor"],
+      "computed": {"总分": 11, "等级分": 22, "满意甲": 5, "等级": "高", "教龄翻倍": null, "有导师": false}
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "教师启用并必填两道题",
+    "answers": {"年龄": 40, "同意": true, "身份": "teacher", "教龄": 5, "导师制": true, "频率": "often", "场景": ["a", "b"], "满意度": {"a": "high", "b": "mid", "c": "low"}, "推荐": 9},
+    "hidden": {}, "assignments": {},
+    "expected": {
+      "path": ["b_start", "b_batch", "b_profile", "b_rating", "b_high", "b_a", "b_x", "b_y", "b_last", "b_tail"],
+      "items": ["i_intro", "i_age", "i_consent", "i_batch", "i_role", "i_years", "i_mentor", "i_freq", "i_scenes", "i_extra", "i_sat", "i_pref", "i_high", "i_a", "i_x", "i_y", "i_nps", "i_after", "i_tail"],
+      "ending": "end_done",
+      "required": ["i_age", "i_consent", "i_role", "i_years", "i_mentor", "i_freq", "i_extra", "i_sat", "i_nps"],
+      "disabled": [],
+      "computed": {"教龄翻倍": 10, "有导师": true}
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "不可作答的题不写入答案",
+    "answers": {"年龄": 20, "同意": true, "身份": "student", "教龄": 5, "导师制": true, "频率": "never", "推荐": 9},
+    "hidden": {}, "assignments": {},
+    "expected": {
+      "path": ["b_start", "b_batch", "b_profile", "b_low", "b_a", "b_x", "b_y", "b_last", "b_tail"],
+      "items": ["i_intro", "i_age", "i_consent", "i_batch", "i_role", "i_major", "i_years", "i_mentor", "i_freq", "i_scenes", "i_extra", "i_low", "i_a", "i_x", "i_y", "i_nps", "i_after", "i_tail"],
+      "ending": "end_done",
+      "disabled": ["i_years", "i_mentor"],
+      "computed": {"教龄翻倍": null, "有导师": false}
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "跳转到题时跳过中间的题",
+    "answers": {"年龄": 20, "同意": true, "身份": "other", "专业": "不读", "频率": "often", "场景": ["a", "b"], "满意度": {"a": "high"}, "推荐": 9},
+    "hidden": {}, "assignments": {},
+    "expected": {
+      "path": ["b_start", "b_batch", "b_profile", "b_low", "b_a", "b_x", "b_y", "b_last", "b_tail"],
+      "items": ["i_intro", "i_age", "i_consent", "i_batch", "i_role", "i_extra", "i_low", "i_a", "i_x", "i_y", "i_nps", "i_after", "i_tail"],
+      "ending": "end_done",
+      "required": ["i_age", "i_consent", "i_role", "i_nps"],
+      "computed": {"总分": null, "等级": "低"}
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "value和text形式的答案",
+    "answers": {"年龄": 20, "同意": true, "身份": {"value": "student", "text": "研究生"}, "频率": {"value": "some", "text": "偶尔用"}, "满意度": {"a": {"value": "high", "text": "很好"}, "b": "mid", "c": "low"}, "推荐": 9},
+    "hidden": {}, "assignments": {},
+    "expected": {
+      "path": ["b_start", "b_batch", "b_profile", "b_rating", "b_high", "b_a", "b_x", "b_y", "b_last", "b_tail"],
+      "items": ["i_intro", "i_age", "i_consent", "i_batch", "i_role", "i_major", "i_years", "i_mentor", "i_freq", "i_scenes", "i_extra", "i_sat", "i_pref", "i_high", "i_a", "i_x", "i_y", "i_nps", "i_after", "i_tail"],
+      "ending": "end_done",
+      "computed": {"总分": 10, "等级分": 20, "满意甲": 5, "等级": "高"}
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "value为空文本算没有回答",
+    "answers": {"年龄": 20, "同意": true, "身份": {"value": "", "text": "空"}, "频率": "often", "场景": ["a", "b"], "满意度": {"a": "high", "b": "mid", "c": "low"}, "推荐": 9},
+    "hidden": {}, "assignments": {},
+    "expected": {
+      "path": ["b_start", "b_batch", "b_profile", "b_rating", "b_high", "b_a", "b_x", "b_y", "b_last", "b_tail"],
+      "items": ["i_intro", "i_age", "i_consent", "i_batch", "i_role", "i_years", "i_mentor", "i_freq", "i_scenes", "i_extra", "i_sat", "i_pref", "i_high", "i_a", "i_x", "i_y", "i_nps", "i_after", "i_tail"],
+      "ending": "end_done",
+      "disabled": ["i_years", "i_mentor"]
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "分值为0的选项有效",
+    "answers": {"年龄": 20, "同意": true, "身份": "student", "频率": "never", "推荐": 9},
+    "hidden": {}, "assignments": {},
+    "expected": {
+      "path": ["b_start", "b_batch", "b_profile", "b_low", "b_a", "b_x", "b_y", "b_last", "b_tail"],
+      "items": ["i_intro", "i_age", "i_consent", "i_batch", "i_role", "i_major", "i_years", "i_mentor", "i_freq", "i_scenes", "i_extra", "i_low", "i_a", "i_x", "i_y", "i_nps", "i_after", "i_tail"],
+      "ending": "end_done",
+      "computed": {"总分": 0, "等级分": 0, "等级": "低"}
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "找不到分值时为空",
+    "answers": {"年龄": 20, "同意": true, "身份": "student", "频率": "bad", "推荐": 9},
+    "hidden": {}, "assignments": {},
+    "expected": {
+      "path": ["b_start", "b_batch", "b_profile", "b_low", "b_a", "b_x", "b_y", "b_last", "b_tail"],
+      "items": ["i_intro", "i_age", "i_consent", "i_batch", "i_role", "i_major", "i_years", "i_mentor", "i_freq", "i_scenes", "i_extra", "i_low", "i_a", "i_x", "i_y", "i_nps", "i_after", "i_tail"],
+      "ending": "end_done",
+      "computed": {"总分": null, "等级分": null}
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "矩阵部分回答且有无效列",
+    "answers": {"年龄": 20, "同意": true, "身份": "student", "频率": "some", "满意度": {"a": "high", "b": "bad"}, "推荐": 9},
+    "hidden": {}, "assignments": {},
+    "expected": {
+      "path": ["b_start", "b_batch", "b_profile", "b_rating", "b_low", "b_a", "b_x", "b_y", "b_last", "b_tail"],
+      "items": ["i_intro", "i_age", "i_consent", "i_batch", "i_role", "i_major", "i_years", "i_mentor", "i_freq", "i_scenes", "i_extra", "i_sat", "i_pref", "i_low", "i_a", "i_x", "i_y", "i_nps", "i_after", "i_tail"],
+      "ending": "end_done",
+      "computed": {"总分": 6, "等级分": 12, "满意甲": 5, "等级": "低"}
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "同题组内变量即时重算决定下一题可见",
+    "answers": {"年龄": 20, "同意": true, "身份": "student", "频率": "some", "满意度": {"a": "low"}, "推荐": 9},
+    "hidden": {}, "assignments": {},
+    "expected": {
+      "path": ["b_start", "b_batch", "b_profile", "b_rating", "b_low", "b_a", "b_x", "b_y", "b_last", "b_tail"],
+      "items": ["i_intro", "i_age", "i_consent", "i_batch", "i_role", "i_major", "i_years", "i_mentor", "i_freq", "i_scenes", "i_extra", "i_sat", "i_low", "i_a", "i_x", "i_y", "i_nps", "i_after", "i_tail"],
+      "ending": "end_done",
+      "computed": {"总分": 2, "等级分": 4, "满意甲": 1}
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "空列表和空矩阵算没有回答",
+    "answers": {"年龄": 20, "同意": true, "身份": "student", "频率": "often", "场景": [], "满意度": {}, "推荐": 9},
+    "hidden": {}, "assignments": {},
+    "expected": {
+      "path": ["b_start", "b_batch", "b_profile", "b_rating", "b_low", "b_a", "b_x", "b_y", "b_last", "b_tail"],
+      "items": ["i_intro", "i_age", "i_consent", "i_batch", "i_role", "i_major", "i_years", "i_mentor", "i_freq", "i_scenes", "i_extra", "i_sat", "i_low", "i_a", "i_x", "i_y", "i_nps", "i_after", "i_tail"],
+      "ending": "end_done",
+      "required": ["i_age", "i_consent", "i_role", "i_freq", "i_sat", "i_nps"],
+      "computed": {"总分": 2, "满意甲": null}
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "隐藏字段传值覆盖默认值",
+    "answers": {"年龄": 20, "同意": true, "身份": "student", "频率": "never", "推荐": 9},
+    "hidden": {"内测": true, "批次": 0, "渠道": "wx", "来源": "课程群"}, "assignments": {},
+    "expected": {
+      "path": ["b_start", "b_profile", "b_low", "b_a", "b_x", "b_y", "b_last", "b_tail"],
+      "items": ["i_intro", "i_age", "i_consent", "i_beta", "i_role", "i_major", "i_years", "i_mentor", "i_freq", "i_scenes", "i_extra", "i_low", "i_a", "i_x", "i_y", "i_nps", "i_after", "i_tail"],
+      "ending": "end_done",
+      "computed": {"来源标记": "wx"}
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "隐藏字段传空值时用默认值",
+    "answers": {"年龄": 17}, "hidden": {"批次": null, "内测": null, "来源": null}, "assignments": {},
+    "expected": {
+      "path": ["b_start"], "items": ["i_intro", "i_age"], "ending": "end_minor",
+      "computed": {"来源标记": "未知"}
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "隐藏字段只传来源",
+    "answers": {"年龄": 17}, "hidden": {"来源": "课程群"}, "assignments": {},
+    "expected": {
+      "path": ["b_start"], "items": ["i_intro", "i_age"], "ending": "end_minor",
+      "computed": {"来源标记": "课程群"}
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "分配到乙组",
+    "answers": {"推荐": 9}, "hidden": {}, "assignments": {"r_group": "B"},
+    "expected": {
+      "path": ["b_start", "b_batch", "b_profile", "b_low", "b_b", "b_x", "b_y", "b_last", "b_tail"],
+      "items": ["i_intro", "i_age", "i_consent", "i_batch", "i_role", "i_years", "i_mentor", "i_freq", "i_scenes", "i_extra", "i_low", "i_b", "i_x", "i_y", "i_nps", "i_after", "i_tail"],
+      "ending": "end_done",
+      "computed": {"实验组": "B"}
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "分配结果不存在时用第一组",
+    "answers": {"推荐": 9}, "hidden": {}, "assignments": {"r_group": "Z"},
+    "expected": {
+      "path": ["b_start", "b_batch", "b_profile", "b_low", "b_a", "b_x", "b_y", "b_last", "b_tail"],
+      "items": ["i_intro", "i_age", "i_consent", "i_batch", "i_role", "i_years", "i_mentor", "i_freq", "i_scenes", "i_extra", "i_low", "i_a", "i_x", "i_y", "i_nps", "i_after", "i_tail"],
+      "ending": "end_done",
+      "computed": {"实验组": "A"}
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "分配结果不是文本时用第一组",
+    "answers": {"推荐": 9}, "hidden": {}, "assignments": {"r_group": 1},
+    "expected": {
+      "path": ["b_start", "b_batch", "b_profile", "b_low", "b_a", "b_x", "b_y", "b_last", "b_tail"],
+      "items": ["i_intro", "i_age", "i_consent", "i_batch", "i_role", "i_years", "i_mentor", "i_freq", "i_scenes", "i_extra", "i_low", "i_a", "i_x", "i_y", "i_nps", "i_after", "i_tail"],
+      "ending": "end_done",
+      "computed": {"实验组": "A"}
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "打乱顺序按分配的顺序走",
+    "answers": {"推荐": 9}, "hidden": {}, "assignments": {"r_order": ["Y", "X"]},
+    "expected": {
+      "path": ["b_start", "b_batch", "b_profile", "b_low", "b_a", "b_y", "b_x", "b_last", "b_tail"],
+      "items": ["i_intro", "i_age", "i_consent", "i_batch", "i_role", "i_years", "i_mentor", "i_freq", "i_scenes", "i_extra", "i_low", "i_a", "i_y", "i_x", "i_nps", "i_after", "i_tail"],
+      "ending": "end_done",
+      "computed": {"顺序": "Y,X"}
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "打乱顺序长度不对时用列出的顺序",
+    "answers": {"推荐": 9}, "hidden": {}, "assignments": {"r_order": ["Y"]},
+    "expected": {
+      "path": ["b_start", "b_batch", "b_profile", "b_low", "b_a", "b_x", "b_y", "b_last", "b_tail"],
+      "items": ["i_intro", "i_age", "i_consent", "i_batch", "i_role", "i_years", "i_mentor", "i_freq", "i_scenes", "i_extra", "i_low", "i_a", "i_x", "i_y", "i_nps", "i_after", "i_tail"],
+      "ending": "end_done",
+      "computed": {"顺序": "X,Y"}
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "打乱顺序不是列表时用列出的顺序",
+    "answers": {"推荐": 9}, "hidden": {}, "assignments": {"r_order": "Y"},
+    "expected": {
+      "path": ["b_start", "b_batch", "b_profile", "b_low", "b_a", "b_x", "b_y", "b_last", "b_tail"],
+      "items": ["i_intro", "i_age", "i_consent", "i_batch", "i_role", "i_years", "i_mentor", "i_freq", "i_scenes", "i_extra", "i_low", "i_a", "i_x", "i_y", "i_nps", "i_after", "i_tail"],
+      "ending": "end_done",
+      "computed": {"顺序": "X,Y"}
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "打乱顺序含未知分组时用列出的顺序",
+    "answers": {"推荐": 9}, "hidden": {}, "assignments": {"r_order": ["Y", "Z"]},
+    "expected": {
+      "path": ["b_start", "b_batch", "b_profile", "b_low", "b_a", "b_x", "b_y", "b_last", "b_tail"],
+      "items": ["i_intro", "i_age", "i_consent", "i_batch", "i_role", "i_years", "i_mentor", "i_freq", "i_scenes", "i_extra", "i_low", "i_a", "i_x", "i_y", "i_nps", "i_after", "i_tail"],
+      "ending": "end_done",
+      "computed": {"顺序": "X,Y"}
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "打乱顺序有重复时用列出的顺序",
+    "answers": {"推荐": 9}, "hidden": {}, "assignments": {"r_order": ["X", "X"]},
+    "expected": {
+      "path": ["b_start", "b_batch", "b_profile", "b_low", "b_a", "b_x", "b_y", "b_last", "b_tail"],
+      "items": ["i_intro", "i_age", "i_consent", "i_batch", "i_role", "i_years", "i_mentor", "i_freq", "i_scenes", "i_extra", "i_low", "i_a", "i_x", "i_y", "i_nps", "i_after", "i_tail"],
+      "ending": "end_done",
+      "computed": {"顺序": "X,Y"}
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "多个跳转取第一个成立的",
+    "answers": {"推荐": 2}, "hidden": {}, "assignments": {},
+    "expected": {
+      "path": ["b_start", "b_batch", "b_profile", "b_low", "b_a", "b_x", "b_y", "b_last"],
+      "items": ["i_intro", "i_age", "i_consent", "i_batch", "i_role", "i_years", "i_mentor", "i_freq", "i_scenes", "i_extra", "i_low", "i_a", "i_x", "i_y", "i_nps"],
+      "ending": "end_low"
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "答案为0也会写入",
+    "answers": {"推荐": 0}, "hidden": {}, "assignments": {},
+    "expected": {
+      "path": ["b_start", "b_batch", "b_profile", "b_low", "b_a", "b_x", "b_y", "b_last"],
+      "items": ["i_intro", "i_age", "i_consent", "i_batch", "i_role", "i_years", "i_mentor", "i_freq", "i_scenes", "i_extra", "i_low", "i_a", "i_x", "i_y", "i_nps"],
+      "ending": "end_low"
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "跳转到题组时跳过同组后面的题",
+    "answers": {"推荐": 6}, "hidden": {}, "assignments": {},
+    "expected": {
+      "path": ["b_start", "b_batch", "b_profile", "b_low", "b_a", "b_x", "b_y", "b_last", "b_tail"],
+      "items": ["i_intro", "i_age", "i_consent", "i_batch", "i_role", "i_years", "i_mentor", "i_freq", "i_scenes", "i_extra", "i_low", "i_a", "i_x", "i_y", "i_nps", "i_tail"],
+      "ending": "end_done"
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "跳转条件都不成立时走下一题",
+    "answers": {"推荐": 7}, "hidden": {}, "assignments": {},
+    "expected": {
+      "path": ["b_start", "b_batch", "b_profile", "b_low", "b_a", "b_x", "b_y", "b_last", "b_tail"],
+      "items": ["i_intro", "i_age", "i_consent", "i_batch", "i_role", "i_years", "i_mentor", "i_freq", "i_scenes", "i_extra", "i_low", "i_a", "i_x", "i_y", "i_nps", "i_after", "i_tail"],
+      "ending": "end_done"
+    }
+  },
+
+  {
+    "survey": "../samples/survey-ai-study.json", "name": "样例-不同意",
+    "answers": {"知情同意": false}, "hidden": {}, "assignments": {},
+    "expected": {
+      "path": ["b_consent"], "items": ["i_notice", "i_consent"], "ending": "end_declined",
+      "required": ["i_consent"], "computed": {"依赖度得分": null}
+    }
+  },
+  {
+    "survey": "../samples/survey-ai-study.json", "name": "样例-没用过AI",
+    "answers": {"知情同意": true, "年级": "3", "用过AI": false, "未使用原因": "没必要", "推荐度": 5}, "hidden": {}, "assignments": {},
+    "expected": {
+      "path": ["b_consent", "b_profile", "b_reason", "b_end"],
+      "items": ["i_notice", "i_consent", "i_grade", "i_used", "i_reason", "i_nps"],
+      "ending": "end_done",
+      "required": ["i_consent", "i_grade", "i_used", "i_nps"],
+      "computed": {"依赖度得分": null}
+    }
+  },
+  {
+    "survey": "../samples/survey-ai-study.json", "name": "样例-分到B组",
+    "answers": {"知情同意": true, "年级": "3", "用过AI": true, "场景感受B": 3, "使用场景": ["code"], "依赖度": {"a": "4", "b": "2", "c": "3"}, "注意力检验": "4", "担忧": "依赖", "推荐度": 9},
+    "hidden": {}, "assignments": {"f_group": "B"},
+    "expected": {
+      "path": ["b_consent", "b_profile", "b_frame_b", "b_usage", "b_end"],
+      "items": ["i_notice", "i_consent", "i_grade", "i_used", "i_scene_b", "i_scene", "i_rely", "i_attention", "i_worry", "i_nps"],
+      "ending": "end_done",
+      "computed": {"实验分组": "B", "依赖度得分": 3}
+    }
+  },
+  {
+    "survey": "../samples/survey-ai-study.json", "name": "样例-默认A组且矩阵缺反向题",
+    "answers": {"知情同意": true, "年级": "1", "用过AI": true, "依赖度": {"a": "5", "b": "1"}, "推荐度": 7}, "hidden": {}, "assignments": {},
+    "expected": {
+      "path": ["b_consent", "b_profile", "b_frame_a", "b_usage", "b_end"],
+      "items": ["i_notice", "i_consent", "i_grade", "i_used", "i_scene_a", "i_scene", "i_rely", "i_attention", "i_worry", "i_nps"],
+      "ending": "end_done",
+      "computed": {"实验分组": "A", "依赖度得分": 3}
+    }
+  },
+  {
+    "survey": "../samples/survey-ai-study.json", "name": "样例-反向题计分",
+    "answers": {"知情同意": true, "用过AI": true, "依赖度": {"a": "5", "b": "4", "c": "1"}}, "hidden": {}, "assignments": {"f_group": "A"},
+    "expected": {
+      "path": ["b_consent", "b_profile", "b_frame_a", "b_usage", "b_end"],
+      "items": ["i_notice", "i_consent", "i_grade", "i_used", "i_scene_a", "i_scene", "i_rely", "i_attention", "i_worry", "i_nps"],
+      "ending": "end_done",
+      "computed": {"依赖度得分": 4.666666666666667}
+    }
+  },
+  {
+    "survey": "surveys/interview.json",
+    "name": "访谈题答案是对象时按正文取值",
+    "answers": { "担忧": { "text": "怕依赖", "turns": [{ "question": "能具体说说吗？", "answer": "作业都交给 AI" }] } },
+    "hidden": {},
+    "assignments": {},
+    "expected": { "path": ["b_main"], "items": ["i_worry", "i_more"], "ending": "end_done", "required": [], "computed": {} }
+  },
+  {
+    "survey": "surveys/interview.json",
+    "name": "访谈题的旧答案是纯文本",
+    "answers": { "担忧": "怕依赖" },
+    "hidden": {},
+    "assignments": {},
+    "expected": { "path": ["b_main"], "items": ["i_worry", "i_more"], "ending": "end_done", "required": [], "computed": {} }
+  },
+  {
+    "survey": "surveys/interview.json",
+    "name": "访谈题正文为空时按空值处理",
+    "answers": { "担忧": { "text": "", "turns": [] } },
+    "hidden": {},
+    "assignments": {},
+    "expected": { "path": ["b_main"], "items": ["i_worry", "i_none"], "ending": "end_done", "required": [], "computed": {} }
+  },
+  {
+    "survey": "surveys/interview.json",
+    "name": "访谈题没有作答",
+    "answers": {},
+    "hidden": {},
+    "assignments": {},
+    "expected": { "path": ["b_main"], "items": ["i_worry", "i_none"], "ending": "end_done", "required": [], "computed": {} }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "走到时才分配：没有分配结果时停在随机分组前",
+    "stopAtUnassigned": true,
+    "answers": {"推荐": 9}, "hidden": {}, "assignments": {},
+    "expected": {
+      "path": ["b_start", "b_batch", "b_profile", "b_low"],
+      "items": ["i_intro", "i_age", "i_consent", "i_batch", "i_role", "i_years", "i_mentor", "i_freq", "i_scenes", "i_extra", "i_low"],
+      "ending": null,
+      "pending": "r_group",
+      "computed": {"实验组": null}
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "走到时才分配：已经分配的照常走",
+    "stopAtUnassigned": true,
+    "answers": {"推荐": 9}, "hidden": {}, "assignments": {"r_group": "B"},
+    "expected": {
+      "path": ["b_start", "b_batch", "b_profile", "b_low", "b_b", "b_x", "b_y", "b_last", "b_tail"],
+      "items": ["i_intro", "i_age", "i_consent", "i_batch", "i_role", "i_years", "i_mentor", "i_freq", "i_scenes", "i_extra", "i_low", "i_b", "i_x", "i_y", "i_nps", "i_after", "i_tail"],
+      "ending": "end_done",
+      "pending": null,
+      "computed": {"实验组": "B"}
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "走到时才分配：分配结果不存在也算没分配",
+    "stopAtUnassigned": true,
+    "answers": {"推荐": 9}, "hidden": {}, "assignments": {"r_group": "Z"},
+    "expected": {
+      "path": ["b_start", "b_batch", "b_profile", "b_low"],
+      "items": ["i_intro", "i_age", "i_consent", "i_batch", "i_role", "i_years", "i_mentor", "i_freq", "i_scenes", "i_extra", "i_low"],
+      "ending": null,
+      "pending": "r_group"
+    }
+  },
+  {
+    "survey": "surveys/logic.json", "name": "走到时才分配：打乱顺序不等分配，按列出的顺序走",
+    "stopAtUnassigned": true,
+    "answers": {"推荐": 9}, "hidden": {}, "assignments": {"r_group": "A"},
+    "expected": {
+      "path": ["b_start", "b_batch", "b_profile", "b_low", "b_a", "b_x", "b_y", "b_last", "b_tail"],
+      "items": ["i_intro", "i_age", "i_consent", "i_batch", "i_role", "i_years", "i_mentor", "i_freq", "i_scenes", "i_extra", "i_low", "i_a", "i_x", "i_y", "i_nps", "i_after", "i_tail"],
+      "ending": "end_done",
+      "pending": null,
+      "computed": {"顺序": "X,Y"}
+    }
+  }
+]

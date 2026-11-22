@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0",
+  "id": "scenario-course-evaluation",
+  "version": "1",
+  "kind": "scenario",
+  "name": { "zh": "课程评价" },
+  "description": { "zh": "期末或期中收集学生对一门课程的看法。" },
+  "citation": { "original": "问渠项目自拟" },
+  "license": {
+    "category": "free_unrestricted",
+    "usage": "embed",
+    "publicRepoAllowed": true,
+    "terms": "本项目自拟的问卷结构。",
+    "checkedAt": "2026-11-10"
+  },
+  "audience": { "sensitivity": "neutral", "feedbackAllowed": false },
+  "transcription": { "status": "not_applicable" },
+  "dimensions": [{ "id": "overall", "name": { "zh": "总体" } }],
+  "sections": [
+    { "id": "background", "title": "基本情况", "purpose": "了解年级、专业、选课原因和出勤，便于分组比较。" },
+    { "id": "content", "title": "课程内容", "purpose": "了解内容的难度、实用性和前后衔接。" },
+    { "id": "teaching", "title": "教学过程", "purpose": "了解讲解是否清楚、课堂互动和教师答疑的情况。" },
+    { "id": "assessment", "title": "作业与考核", "purpose": "了解作业量、评分标准是否明确，以及反馈是否及时。" },
+    { "id": "overall", "title": "总体评价与建议", "purpose": "给出整体满意度、推荐意愿和开放建议。" }
+  ]
+}

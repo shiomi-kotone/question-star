@@ -1,0 +1,505 @@
+{
+  "protocolVersion": "1.0",
+  "meta": {
+    "title": "大学生使用生成式 AI 学习情况调查",
+    "description": "本问卷用于了解同学们在学习中使用生成式 AI 的情况，约需 5 分钟。",
+    "kind": "research",
+    "language": "zh-CN"
+  },
+  "settings": {
+    "displayMode": "page",
+    "showProgress": true,
+    "showQuestionNumber": true,
+    "allowBack": true,
+    "aiEnabled": true,
+    "anonymity": "anonymous",
+    "receipt": {
+      "enabled": true,
+      "allowWithdraw": true,
+      "withdrawDays": 7
+    },
+    "echo": {
+      "enabled": false,
+      "minResponses": 30,
+      "items": [
+        "推荐度"
+      ]
+    }
+  },
+  "hiddenFields": [
+    {
+      "name": "来源",
+      "source": "url",
+      "default": "未知"
+    }
+  ],
+  "variables": [
+    {
+      "name": "依赖度得分",
+      "type": "number",
+      "expr": "avg({依赖度.a}, {依赖度.b}, 6 - {依赖度.c})",
+      "label": "依赖度维度均分，第 3 项为反向题"
+    }
+  ],
+  "researchQuestions": [
+    {
+      "id": "rq1",
+      "text": "不同年级的同学对 AI 的依赖程度是否不同？",
+      "analysisPlan": "年级与依赖度分档做交叉分析和卡方检验"
+    },
+    {
+      "id": "rq2",
+      "text": "题目的表述方向是否影响同学的自评？",
+      "analysisPlan": "比较 A、B 两组的均值，做 t 检验"
+    },
+    {
+      "id": "rq3",
+      "text": "同学们最担心什么？",
+      "analysisPlan": "开放题主题归纳，人工复核"
+    }
+  ],
+  "blocks": [
+    {
+      "id": "b_consent",
+      "title": "知情同意",
+      "items": [
+        {
+          "id": "i_notice",
+          "type": "note",
+          "title": "填写内容仅用于课程研究，结果以汇总形式呈现。你可以随时退出。"
+        },
+        {
+          "id": "i_consent",
+          "code": "知情同意",
+          "type": "consent",
+          "title": "我已阅读上述说明，并同意参与本次调查",
+          "required": true,
+          "props": {
+            "agreeLabel": "同意并开始",
+            "declineLabel": "不同意"
+          },
+          "jumps": [
+            {
+              "when": "{知情同意} = false",
+              "to": {
+                "kind": "ending",
+                "id": "end_declined"
+              }
+            }
+          ],
+          "origin": {
+            "type": "self"
+          }
+        }
+      ]
+    },
+    {
+      "id": "b_profile",
+      "title": "基本情况",
+      "items": [
+        {
+          "id": "i_grade",
+          "code": "年级",
+          "type": "single_choice",
+          "title": "你目前的年级是？",
+          "required": true,
+          "props": {
+            "choices": [
+              {
+                "value": "1",
+                "label": "大一"
+              },
+              {
+                "value": "2",
+                "label": "大二"
+              },
+              {
+                "value": "3",
+                "label": "大三"
+              },
+              {
+                "value": "4",
+                "label": "大四"
+              },
+              {
+                "value": "5",
+                "label": "研究生"
+              }
+            ]
+          },
+          "rq": [
+            "rq1"
+          ],
+          "tags": [
+            "background"
+          ],
+          "whyAsked": "用来比较不同年级之间的差异，不会用于识别个人。",
+          "origin": {
+            "type": "self"
+          }
+        },
+        {
+          "id": "i_used",
+          "code": "用过AI",
+          "type": "yes_no",
+          "title": "你是否在学习中使用过生成式 AI？",
+          "required": true,
+          "origin": {
+            "type": "self"
+          }
+        }
+      ]
+    },
+    {
+      "id": "b_frame_a",
+      "title": "使用场景（A 版）",
+      "items": [
+        {
+          "id": "i_scene_a",
+          "code": "场景感受A",
+          "type": "likert",
+          "title": "用 AI 完成作业时，你感到自己真正学到了知识。",
+          "required": true,
+          "props": {
+            "levels": 5,
+            "minLabel": "完全不同意",
+            "maxLabel": "完全同意"
+          },
+          "rq": [
+            "rq2"
+          ],
+          "origin": {
+            "type": "self"
+          }
+        }
+      ]
+    },
+    {
+      "id": "b_frame_b",
+      "title": "使用场景（B 版）",
+      "items": [
+        {
+          "id": "i_scene_b",
+          "code": "场景感受B",
+          "type": "likert",
+          "title": "用 AI 完成作业时，你担心自己没有真正学到知识。",
+          "required": true,
+          "props": {
+            "levels": 5,
+            "minLabel": "完全不同意",
+            "maxLabel": "完全同意"
+          },
+          "rq": [
+            "rq2"
+          ],
+          "origin": {
+            "type": "self"
+          }
+        }
+      ]
+    },
+    {
+      "id": "b_usage",
+      "title": "使用情况",
+      "items": [
+        {
+          "id": "i_scene",
+          "code": "使用场景",
+          "type": "multiple_choice",
+          "title": "你主要在哪些场景使用 AI？",
+          "required": true,
+          "props": {
+            "minSelected": 1,
+            "maxSelected": 3,
+            "shuffle": true,
+            "choices": [
+              {
+                "value": "explain",
+                "label": "解释知识点"
+              },
+              {
+                "value": "code",
+                "label": "编程和调试"
+              },
+              {
+                "value": "write",
+                "label": "写作和润色"
+              },
+              {
+                "value": "review",
+                "label": "复习备考"
+              },
+              {
+                "value": "other",
+                "label": "其他",
+                "allowText": true,
+                "pinned": true
+              }
+            ]
+          },
+          "origin": {
+            "type": "self"
+          }
+        },
+        {
+          "id": "i_rely",
+          "code": "依赖度",
+          "type": "matrix_single",
+          "title": "请判断以下说法是否符合你的情况",
+          "required": true,
+          "props": {
+            "rows": [
+              {
+                "value": "a",
+                "label": "遇到问题时，我会先问 AI"
+              },
+              {
+                "value": "b",
+                "label": "没有 AI 时，我的学习效率明显下降"
+              },
+              {
+                "value": "c",
+                "label": "我能独立完成大部分作业"
+              }
+            ],
+            "columns": [
+              {
+                "value": "1",
+                "label": "完全不符合",
+                "score": 1
+              },
+              {
+                "value": "2",
+                "label": "比较不符合",
+                "score": 2
+              },
+              {
+                "value": "3",
+                "label": "一般",
+                "score": 3
+              },
+              {
+                "value": "4",
+                "label": "比较符合",
+                "score": 4
+              },
+              {
+                "value": "5",
+                "label": "完全符合",
+                "score": 5
+              }
+            ]
+          },
+          "rq": [
+            "rq1"
+          ],
+          "origin": {
+            "type": "ai_draft",
+            "model": "示例模型",
+            "promptVersion": "draft-1",
+            "draftHash": "示例哈希"
+          }
+        },
+        {
+          "id": "i_attention",
+          "code": "注意力检验",
+          "type": "single_choice",
+          "title": "为确认你在认真阅读，请选择“比较同意”。",
+          "required": true,
+          "tags": [
+            "attention-check"
+          ],
+          "props": {
+            "expected": "4",
+            "choices": [
+              {
+                "value": "1",
+                "label": "完全不同意"
+              },
+              {
+                "value": "2",
+                "label": "比较不同意"
+              },
+              {
+                "value": "3",
+                "label": "一般"
+              },
+              {
+                "value": "4",
+                "label": "比较同意"
+              },
+              {
+                "value": "5",
+                "label": "完全同意"
+              }
+            ]
+          },
+          "origin": {
+            "type": "self"
+          }
+        },
+        {
+          "id": "i_worry",
+          "code": "担忧",
+          "type": "ai.interview",
+          "title": "使用 AI 学习时，最让你担心的是什么？",
+          "description": "系统可能根据你的回答追问一两句。",
+          "props": {
+            "goal": "了解学生对依赖 AI 的具体担忧及其原因",
+            "maxFollowUps": 2,
+            "forbiddenTopics": [
+              "个人身份信息",
+              "具体成绩"
+            ],
+            "fallback": "plain_text"
+          },
+          "rq": [
+            "rq3"
+          ],
+          "origin": {
+            "type": "self"
+          }
+        }
+      ]
+    },
+    {
+      "id": "b_reason",
+      "title": "未使用原因",
+      "items": [
+        {
+          "id": "i_reason",
+          "code": "未使用原因",
+          "type": "multi_line_text",
+          "title": "你没有使用 AI 学习的主要原因是什么？",
+          "props": {
+            "maxLength": 500
+          },
+          "rq": [
+            "rq3"
+          ],
+          "origin": {
+            "type": "self"
+          }
+        }
+      ]
+    },
+    {
+      "id": "b_end",
+      "title": "总体评价",
+      "items": [
+        {
+          "id": "i_nps",
+          "code": "推荐度",
+          "type": "nps",
+          "title": "你有多大可能向同学推荐用 AI 辅助学习？",
+          "required": true,
+          "rq": [
+            "rq1"
+          ],
+          "origin": {
+            "type": "self"
+          }
+        }
+      ]
+    }
+  ],
+  "flow": [
+    {
+      "type": "block",
+      "block": "b_consent"
+    },
+    {
+      "type": "block",
+      "block": "b_profile"
+    },
+    {
+      "type": "branch",
+      "id": "f_used",
+      "when": "{用过AI} = true",
+      "then": [
+        {
+          "type": "randomizer",
+          "id": "f_group",
+          "mode": "assign",
+          "saveAs": "实验分组",
+          "balance": "even",
+          "arms": [
+            {
+              "value": "A",
+              "label": "正向表述",
+              "flow": [
+                {
+                  "type": "block",
+                  "block": "b_frame_a"
+                }
+              ]
+            },
+            {
+              "value": "B",
+              "label": "负向表述",
+              "flow": [
+                {
+                  "type": "block",
+                  "block": "b_frame_b"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "block",
+          "block": "b_usage"
+        }
+      ],
+      "else": [
+        {
+          "type": "block",
+          "block": "b_reason"
+        }
+      ]
+    },
+    {
+      "type": "block",
+      "block": "b_end"
+    },
+    {
+      "type": "end",
+      "ending": "end_done"
+    }
+  ],
+  "endings": [
+    {
+      "id": "end_done",
+      "title": "感谢参与",
+      "body": "你的回答已提交。"
+    },
+    {
+      "id": "end_declined",
+      "title": "感谢你的关注",
+      "body": "你选择不参与本次调查，没有保存任何答案。"
+    }
+  ],
+  "extensions": {
+    "pkg.research": {
+      "scales": [
+        {
+          "id": "reliance",
+          "name": "AI 依赖度",
+          "method": "mean",
+          "items": [
+            {
+              "ref": "依赖度.a"
+            },
+            {
+              "ref": "依赖度.b"
+            },
+            {
+              "ref": "依赖度.c",
+              "reverse": true
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

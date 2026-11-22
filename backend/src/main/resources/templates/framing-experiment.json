@@ -1,0 +1,101 @@
+{
+  "protocolVersion": "1.0",
+  "meta": {
+    "title": "框架效应实验（随机分组）",
+    "kind": "research",
+    "language": "zh-CN",
+    "description": "知情同意、随机分两组读不同说法的材料、测量态度，自带研究问题和操纵检查。材料和题目是示例，正式使用前换成自己的。"
+  },
+  "settings": {
+    "displayMode": "page",
+    "showProgress": true,
+    "anonymity": "anonymous",
+    "receipt": { "enabled": true, "allowWithdraw": true, "withdrawDays": 7 }
+  },
+  "researchQuestions": [
+    {
+      "id": "rq_1",
+      "text": "同一件事用“有多少人能做到”或“有多少人做不到”来描述，会不会改变人们的态度？",
+      "analysisPlan": "按分组比较态度均分（Welch t 检验），再排除操纵检查答错的人看结论是否稳定。"
+    }
+  ],
+  "variables": [
+    { "name": "态度均分", "type": "number", "expr": "round(({支持} + {值得} + {参加}) / 3, 2)", "label": "态度均分" }
+  ],
+  "blocks": [
+    {
+      "id": "b_consent",
+      "title": "知情同意",
+      "items": [
+        { "id": "i_notice", "type": "note", "title": "研究说明",
+          "description": "这是一项关于学习计划看法的研究，大约需要 3 分钟。回答匿名，只用于汇总分析。你可以随时退出，提交后 7 天内也可以凭回执码撤回。" },
+        { "id": "i_consent", "code": "知情同意", "type": "consent", "title": "我已阅读以上说明，同意参加", "required": true,
+          "jumps": [ { "when": "{知情同意} = false", "to": { "kind": "ending", "id": "end_declined" } } ] }
+      ]
+    },
+    {
+      "id": "b_background",
+      "title": "基本情况",
+      "items": [
+        {
+          "id": "i_grade", "code": "年级", "type": "single_choice", "title": "你现在读几年级？", "required": true, "tags": ["background"],
+          "props": { "choices": [
+            { "value": "1", "label": "大一" }, { "value": "2", "label": "大二" }, { "value": "3", "label": "大三" },
+            { "value": "4", "label": "大四" }, { "value": "9", "label": "其他" }
+          ] }
+        }
+      ]
+    },
+    {
+      "id": "b_gain",
+      "title": "阅读材料",
+      "items": [
+        { "id": "i_gain_text", "type": "note", "title": "请仔细阅读下面这段话",
+          "description": "学校准备推行一项学习辅导计划。按往年的情况估计，参加计划的 600 名同学中会有 200 人顺利通过期末考试。" }
+      ]
+    },
+    {
+      "id": "b_loss",
+      "title": "阅读材料",
+      "items": [
+        { "id": "i_loss_text", "type": "note", "title": "请仔细阅读下面这段话",
+          "description": "学校准备推行一项学习辅导计划。按往年的情况估计，参加计划的 600 名同学中会有 400 人没能通过期末考试。" }
+      ]
+    },
+    {
+      "id": "b_outcome",
+      "title": "你的看法",
+      "items": [
+        { "id": "i_support", "code": "支持", "type": "likert", "title": "我支持学校推行这项计划", "required": true, "rq": ["rq_1"],
+          "props": { "levels": 7, "minLabel": "完全不同意", "maxLabel": "完全同意" } },
+        { "id": "i_worth", "code": "值得", "type": "likert", "title": "这项计划值得学校投入", "required": true, "rq": ["rq_1"],
+          "props": { "levels": 7, "minLabel": "完全不同意", "maxLabel": "完全同意" } },
+        { "id": "i_join", "code": "参加", "type": "likert", "title": "如果有机会，我愿意参加这项计划", "required": true, "rq": ["rq_1"],
+          "props": { "levels": 7, "minLabel": "完全不同意", "maxLabel": "完全同意" } },
+        {
+          "id": "i_check", "code": "材料内容", "type": "single_choice", "title": "刚才那段话主要说的是什么？", "required": true, "rq": ["rq_1"],
+          "props": { "choices": [
+            { "value": "pass", "label": "有多少人能通过考试" }, { "value": "fail", "label": "有多少人通不过考试" }, { "value": "unsure", "label": "记不清了" }
+          ] }
+        }
+      ]
+    }
+  ],
+  "flow": [
+    { "type": "block", "block": "b_consent" },
+    { "type": "block", "block": "b_background" },
+    {
+      "type": "randomizer", "id": "g_frame", "mode": "assign", "saveAs": "说法组", "balance": "even",
+      "arms": [
+        { "value": "gain", "label": "说能通过的人数", "flow": [ { "type": "block", "block": "b_gain" } ] },
+        { "value": "loss", "label": "说通不过的人数", "flow": [ { "type": "block", "block": "b_loss" } ] }
+      ]
+    },
+    { "type": "block", "block": "b_outcome" },
+    { "type": "end", "ending": "end_done" }
+  ],
+  "endings": [
+    { "id": "end_done", "title": "感谢参与", "body": "你的回答已提交。" },
+    { "id": "end_declined", "title": "感谢你的关注", "body": "你选择不参与，没有保存任何答案。" }
+  ]
+}

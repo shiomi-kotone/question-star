@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "1.0",
+  "id": "framework-dineserv",
+  "version": "1",
+  "kind": "framework",
+  "name": { "zh": "餐饮服务质量框架", "en": "DINESERV" },
+  "abbreviation": "DINESERV",
+  "citation": {
+    "original": "Stevens, P., Knutson, B., & Patton, M. (1995). DINESERV: A tool for measuring service quality in restaurants. Cornell Hotel and Restaurant Administration Quarterly, 36(2), 56-60."
+  },
+  "license": {
+    "category": "terms_required",
+    "usage": "embed",
+    "publicRepoAllowed": true,
+    "terms": "这里只收录维度名称和编写建议，不含原量表题目。原量表的题目受其版权约束。",
+    "checkedAt": "2026-11-10"
+  },
+  "audience": { "sensitivity": "neutral", "feedbackAllowed": false },
+  "transcription": { "status": "not_applicable" },
+  "dimensions": [
+    {
+      "id": "assurance",
+      "name": { "zh": "保证性", "en": "Assurance" },
+      "guidance": "了解顾客对就餐安全和服务人员专业程度的信心，比如食品是否放心、员工是否了解菜品。"
+    },
+    {
+      "id": "empathy",
+      "name": { "zh": "共情性", "en": "Empathy" },
+      "guidance": "了解餐厅是否照顾顾客的个别需求，比如口味、忌口和特殊情况能否得到关照。"
+    },
+    {
+      "id": "reliability",
+      "name": { "zh": "可靠性", "en": "Reliability" },
+      "guidance": "了解餐厅能否稳定兑现承诺，比如上菜准确、口味前后一致、结账不出错。"
+    },
+    {
+      "id": "responsiveness",
+      "name": { "zh": "响应性", "en": "Responsiveness" },
+      "guidance": "了解员工在高峰期和出现问题时的反应速度，以及是否愿意主动帮忙。"
+    },
+    {
+      "id": "tangibles",
+      "name": { "zh": "有形性", "en": "Tangibles" },
+      "guidance": "了解顾客能直接看到的部分，比如环境、卫生、餐具、菜单和员工仪表。"
+    }
+  ]
+}

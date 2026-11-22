@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0",
+  "id": "scenario-canteen",
+  "version": "1",
+  "kind": "scenario",
+  "name": { "zh": "食堂满意度" },
+  "description": { "zh": "了解师生对校内食堂的使用习惯和评价。" },
+  "citation": { "original": "问渠项目自拟" },
+  "license": {
+    "category": "free_unrestricted",
+    "usage": "embed",
+    "publicRepoAllowed": true,
+    "terms": "本项目自拟的问卷结构。",
+    "checkedAt": "2026-11-10"
+  },
+  "audience": { "sensitivity": "neutral", "feedbackAllowed": false },
+  "transcription": { "status": "not_applicable" },
+  "dimensions": [{ "id": "overall", "name": { "zh": "总体" } }],
+  "sections": [
+    { "id": "habits", "title": "就餐习惯", "purpose": "了解就餐频率、常去的食堂、时段和每餐花费。" },
+    { "id": "food", "title": "菜品与价格", "purpose": "了解口味、品种、分量和价格是否合适。" },
+    { "id": "hygiene", "title": "卫生与环境", "purpose": "了解餐具、桌面、食品安全和座位环境。" },
+    { "id": "service", "title": "服务与效率", "purpose": "了解排队时间、窗口服务态度和问题反馈的渠道。" },
+    { "id": "overall", "title": "总体评价与建议", "purpose": "给出整体满意度和最希望改进的地方。" }
+  ]
+}

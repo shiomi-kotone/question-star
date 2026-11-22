@@ -1,0 +1,79 @@
+{
+  "protocolVersion": "1.0",
+  "meta": {
+    "title": "课程期末反馈",
+    "kind": "survey",
+    "language": "zh-CN",
+    "description": "期末收集学生对一门课的看法。题目是示例，可以按自己的课程改写。"
+  },
+  "settings": {
+    "displayMode": "page",
+    "showProgress": true,
+    "anonymity": "anonymous",
+    "echo": { "enabled": true, "minResponses": 30, "items": ["难度", "作业量"] }
+  },
+  "variables": [
+    { "name": "评价均分", "type": "number", "expr": "round(({难度} + {实用} + {讲解}) / 3, 2)", "label": "三项评价的平均分" }
+  ],
+  "blocks": [
+    {
+      "id": "b_background",
+      "title": "基本情况",
+      "items": [
+        {
+          "id": "i_grade", "code": "年级", "type": "single_choice", "title": "你现在读几年级？", "required": true, "tags": ["background"],
+          "props": { "choices": [
+            { "value": "1", "label": "大一" }, { "value": "2", "label": "大二" }, { "value": "3", "label": "大三" },
+            { "value": "4", "label": "大四" }, { "value": "9", "label": "其他" }
+          ] }
+        },
+        {
+          "id": "i_attend", "code": "出勤", "type": "single_choice", "title": "这学期你大约来上了多少次课？", "required": true, "tags": ["background"],
+          "props": { "choices": [
+            { "value": "1", "label": "不到一半" }, { "value": "2", "label": "一半到四分之三" }, { "value": "3", "label": "四分之三以上" }
+          ] }
+        }
+      ]
+    },
+    {
+      "id": "b_course",
+      "title": "课程评价",
+      "items": [
+        { "id": "i_difficulty", "code": "难度", "type": "likert", "title": "这门课的内容对我来说难度合适", "required": true,
+          "props": { "levels": 5, "minLabel": "非常不同意", "maxLabel": "非常同意" } },
+        { "id": "i_useful", "code": "实用", "type": "likert", "title": "课上学到的内容对我有用", "required": true,
+          "props": { "levels": 5, "minLabel": "非常不同意", "maxLabel": "非常同意" } },
+        { "id": "i_clear", "code": "讲解", "type": "likert", "title": "老师讲得清楚", "required": true,
+          "props": { "levels": 5, "minLabel": "非常不同意", "maxLabel": "非常同意" } },
+        {
+          "id": "i_workload", "code": "作业量", "type": "single_choice", "title": "这门课的作业量怎么样？", "required": true,
+          "props": { "choices": [ { "value": "1", "label": "偏少" }, { "value": "2", "label": "合适" }, { "value": "3", "label": "偏多" } ] }
+        },
+        {
+          "id": "i_gain", "code": "收获", "type": "multiple_choice", "title": "哪些部分让你收获最大？最多选两项",
+          "props": { "maxSelected": 2, "choices": [
+            { "value": "lecture", "label": "课堂讲授" }, { "value": "homework", "label": "作业" },
+            { "value": "project", "label": "课程项目" }, { "value": "discussion", "label": "课堂讨论" }
+          ] }
+        }
+      ]
+    },
+    {
+      "id": "b_overall",
+      "title": "总体评价",
+      "items": [
+        { "id": "i_overall", "code": "总体", "type": "rating", "title": "总体来说，你给这门课打几星？", "required": true, "props": { "max": 5 } },
+        { "id": "i_advice", "code": "建议", "type": "multi_line_text", "title": "有什么建议想对老师说？", "props": { "maxLength": 500 } }
+      ]
+    }
+  ],
+  "flow": [
+    { "type": "block", "block": "b_background" },
+    { "type": "block", "block": "b_course" },
+    { "type": "block", "block": "b_overall" },
+    { "type": "end", "ending": "end_done" }
+  ],
+  "endings": [
+    { "id": "end_done", "title": "感谢你的反馈", "body": "你的回答是匿名的，老师只看到汇总结果。" }
+  ]
+}

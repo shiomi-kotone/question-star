@@ -1,0 +1,26 @@
+# 依赖和构建产物
+node_modules/
+dist/
+target/
+backend/build-*/
+*.log
+
+# 本地配置和密钥
+backend/config/application-local.yml*
+backend/config/*.key
+.env
+.env.*
+!.env.example
+
+# 有使用限制的量表原题
+data/scales/restricted/*
+!data/scales/restricted/.gitkeep
+
+# 工具和系统文件
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+.claude/settings.local.json

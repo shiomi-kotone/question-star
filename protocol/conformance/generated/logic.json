@@ -1,0 +1,804 @@
+{
+  "engine" : 1,
+  "entry" : "block:b_start",
+  "nodes" : {
+    "ending:end_done" : {
+      "kind" : "end",
+      "ending" : "end_done"
+    },
+    "ending:end_minor" : {
+      "kind" : "end",
+      "ending" : "end_minor"
+    },
+    "ending:end_declined" : {
+      "kind" : "end",
+      "ending" : "end_declined"
+    },
+    "ending:end_low" : {
+      "kind" : "end",
+      "ending" : "end_low"
+    },
+    "item:i_tail" : {
+      "kind" : "item",
+      "item" : "i_tail",
+      "next" : "ending:end_done"
+    },
+    "block:b_tail" : {
+      "kind" : "block",
+      "block" : "b_tail",
+      "next" : "item:i_tail",
+      "skip" : "ending:end_done"
+    },
+    "item:i_after" : {
+      "kind" : "item",
+      "item" : "i_after",
+      "next" : "block:b_tail"
+    },
+    "item:i_nps" : {
+      "kind" : "item",
+      "item" : "i_nps",
+      "next" : "item:i_after",
+      "jumps" : [ {
+        "when" : {
+          "op" : "<=",
+          "args" : [ {
+            "var" : "推荐"
+          }, {
+            "lit" : 2.0
+          } ]
+        },
+        "to" : "ending:end_low"
+      }, {
+        "when" : {
+          "op" : "<=",
+          "args" : [ {
+            "var" : "推荐"
+          }, {
+            "lit" : 6.0
+          } ]
+        },
+        "to" : "block:b_tail"
+      } ]
+    },
+    "block:b_last" : {
+      "kind" : "block",
+      "block" : "b_last",
+      "next" : "item:i_nps",
+      "skip" : "block:b_tail"
+    },
+    "randomizer:r_order" : {
+      "kind" : "randomizer",
+      "id" : "r_order",
+      "mode" : "shuffle",
+      "balance" : "even",
+      "saveAs" : "顺序",
+      "arms" : [ {
+        "value" : "X",
+        "label" : "材料 X",
+        "to" : "block:b_x",
+        "end" : "armEnd:r_order:X"
+      }, {
+        "value" : "Y",
+        "label" : "材料 Y",
+        "to" : "block:b_y",
+        "end" : "armEnd:r_order:Y"
+      } ],
+      "next" : "block:b_last"
+    },
+    "armEnd:r_order:Y" : {
+      "kind" : "arm_end",
+      "next" : "block:b_last"
+    },
+    "item:i_y" : {
+      "kind" : "item",
+      "item" : "i_y",
+      "next" : "armEnd:r_order:Y"
+    },
+    "block:b_y" : {
+      "kind" : "block",
+      "block" : "b_y",
+      "next" : "item:i_y",
+      "skip" : "armEnd:r_order:Y"
+    },
+    "armEnd:r_order:X" : {
+      "kind" : "arm_end",
+      "next" : "block:b_y"
+    },
+    "item:i_x" : {
+      "kind" : "item",
+      "item" : "i_x",
+      "next" : "armEnd:r_order:X"
+    },
+    "block:b_x" : {
+      "kind" : "block",
+      "block" : "b_x",
+      "next" : "item:i_x",
+      "skip" : "armEnd:r_order:X"
+    },
+    "randomizer:r_group" : {
+      "kind" : "randomizer",
+      "id" : "r_group",
+      "mode" : "assign",
+      "balance" : "even",
+      "saveAs" : "实验组",
+      "arms" : [ {
+        "value" : "A",
+        "label" : "甲组",
+        "to" : "block:b_a"
+      }, {
+        "value" : "B",
+        "label" : "乙组",
+        "to" : "block:b_b"
+      } ],
+      "next" : "randomizer:r_order"
+    },
+    "item:i_a" : {
+      "kind" : "item",
+      "item" : "i_a",
+      "next" : "randomizer:r_order"
+    },
+    "block:b_a" : {
+      "kind" : "block",
+      "block" : "b_a",
+      "next" : "item:i_a",
+      "skip" : "randomizer:r_order"
+    },
+    "item:i_b" : {
+      "kind" : "item",
+      "item" : "i_b",
+      "next" : "randomizer:r_order"
+    },
+    "block:b_b" : {
+      "kind" : "block",
+      "block" : "b_b",
+      "next" : "item:i_b",
+      "skip" : "randomizer:r_order"
+    },
+    "item:i_high" : {
+      "kind" : "item",
+      "item" : "i_high",
+      "next" : "randomizer:r_group"
+    },
+    "block:b_high" : {
+      "kind" : "block",
+      "block" : "b_high",
+      "next" : "item:i_high",
+      "skip" : "randomizer:r_group"
+    },
+    "item:i_low" : {
+      "kind" : "item",
+      "item" : "i_low",
+      "next" : "randomizer:r_group"
+    },
+    "block:b_low" : {
+      "kind" : "block",
+      "block" : "b_low",
+      "next" : "item:i_low",
+      "skip" : "randomizer:r_group"
+    },
+    "branch:f_level" : {
+      "kind" : "branch",
+      "id" : "f_level",
+      "when" : {
+        "op" : "=",
+        "args" : [ {
+          "var" : "等级"
+        }, {
+          "lit" : "高"
+        } ]
+      },
+      "then" : "block:b_high",
+      "else" : "block:b_low"
+    },
+    "set:s_level" : {
+      "kind" : "set",
+      "name" : "等级",
+      "value" : {
+        "op" : "if",
+        "args" : [ {
+          "op" : ">=",
+          "args" : [ {
+            "var" : "总分"
+          }, {
+            "lit" : 8.0
+          } ]
+        }, {
+          "lit" : "高"
+        }, {
+          "lit" : "低"
+        } ]
+      },
+      "next" : "branch:f_level"
+    },
+    "item:i_pref" : {
+      "kind" : "item",
+      "item" : "i_pref",
+      "next" : "set:s_level"
+    },
+    "item:i_sat" : {
+      "kind" : "item",
+      "item" : "i_sat",
+      "next" : "item:i_pref"
+    },
+    "block:b_rating" : {
+      "kind" : "block",
+      "block" : "b_rating",
+      "next" : "item:i_sat",
+      "skip" : "set:s_level"
+    },
+    "item:i_extra" : {
+      "kind" : "item",
+      "item" : "i_extra",
+      "next" : "block:b_rating"
+    },
+    "item:i_scenes" : {
+      "kind" : "item",
+      "item" : "i_scenes",
+      "next" : "item:i_extra"
+    },
+    "item:i_freq" : {
+      "kind" : "item",
+      "item" : "i_freq",
+      "next" : "item:i_scenes"
+    },
+    "item:i_mentor" : {
+      "kind" : "item",
+      "item" : "i_mentor",
+      "next" : "item:i_freq"
+    },
+    "item:i_years" : {
+      "kind" : "item",
+      "item" : "i_years",
+      "next" : "item:i_mentor"
+    },
+    "item:i_major" : {
+      "kind" : "item",
+      "item" : "i_major",
+      "next" : "item:i_years"
+    },
+    "item:i_role" : {
+      "kind" : "item",
+      "item" : "i_role",
+      "next" : "item:i_major",
+      "jumps" : [ {
+        "when" : {
+          "op" : "=",
+          "args" : [ {
+            "var" : "身份"
+          }, {
+            "lit" : "other"
+          } ]
+        },
+        "to" : "item:i_extra"
+      } ]
+    },
+    "block:b_profile" : {
+      "kind" : "block",
+      "block" : "b_profile",
+      "next" : "item:i_role",
+      "skip" : "block:b_rating"
+    },
+    "item:i_batch" : {
+      "kind" : "item",
+      "item" : "i_batch",
+      "next" : "block:b_profile"
+    },
+    "block:b_batch" : {
+      "kind" : "block",
+      "block" : "b_batch",
+      "next" : "item:i_batch",
+      "skip" : "block:b_profile"
+    },
+    "item:i_beta" : {
+      "kind" : "item",
+      "item" : "i_beta",
+      "next" : "block:b_batch"
+    },
+    "item:i_consent" : {
+      "kind" : "item",
+      "item" : "i_consent",
+      "next" : "item:i_beta",
+      "jumps" : [ {
+        "when" : {
+          "op" : "=",
+          "args" : [ {
+            "var" : "同意"
+          }, {
+            "lit" : false
+          } ]
+        },
+        "to" : "ending:end_declined"
+      } ]
+    },
+    "item:i_age" : {
+      "kind" : "item",
+      "item" : "i_age",
+      "next" : "item:i_consent",
+      "jumps" : [ {
+        "when" : {
+          "op" : "<",
+          "args" : [ {
+            "var" : "年龄"
+          }, {
+            "lit" : 18.0
+          } ]
+        },
+        "to" : "ending:end_minor"
+      } ]
+    },
+    "item:i_intro" : {
+      "kind" : "item",
+      "item" : "i_intro",
+      "next" : "item:i_age"
+    },
+    "block:b_start" : {
+      "kind" : "block",
+      "block" : "b_start",
+      "next" : "item:i_intro",
+      "skip" : "block:b_batch"
+    }
+  },
+  "symbols" : {
+    "来源" : {
+      "kind" : "hidden",
+      "shape" : "scalar",
+      "default" : "未知"
+    },
+    "批次" : {
+      "kind" : "hidden",
+      "shape" : "scalar",
+      "default" : 1
+    },
+    "内测" : {
+      "kind" : "hidden",
+      "shape" : "scalar",
+      "default" : false
+    },
+    "渠道" : {
+      "kind" : "hidden",
+      "shape" : "scalar"
+    },
+    "年龄" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_age"
+    },
+    "同意" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_consent"
+    },
+    "内测反馈" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_beta"
+    },
+    "批次说明" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_batch"
+    },
+    "身份" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_role"
+    },
+    "专业" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_major"
+    },
+    "教龄" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_years"
+    },
+    "导师制" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_mentor"
+    },
+    "频率" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_freq",
+      "scores" : {
+        "never" : 0.0,
+        "some" : 1.0,
+        "often" : 2.0
+      }
+    },
+    "场景" : {
+      "kind" : "question",
+      "shape" : "list",
+      "item" : "i_scenes"
+    },
+    "备注" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_extra"
+    },
+    "满意度" : {
+      "kind" : "question",
+      "shape" : "map",
+      "item" : "i_sat",
+      "scores" : {
+        "low" : 1.0,
+        "mid" : 3.0,
+        "high" : 5.0
+      }
+    },
+    "偏好" : {
+      "kind" : "question",
+      "shape" : "map",
+      "item" : "i_pref"
+    },
+    "高分反馈" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_high"
+    },
+    "低分反馈" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_low"
+    },
+    "甲评分" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_a"
+    },
+    "乙评分" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_b"
+    },
+    "项X" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_x"
+    },
+    "项Y" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_y"
+    },
+    "推荐" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_nps"
+    },
+    "补充" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_after"
+    },
+    "等级分" : {
+      "kind" : "variable",
+      "shape" : "scalar"
+    },
+    "总分" : {
+      "kind" : "variable",
+      "shape" : "scalar"
+    },
+    "满意甲" : {
+      "kind" : "variable",
+      "shape" : "scalar"
+    },
+    "来源标记" : {
+      "kind" : "variable",
+      "shape" : "scalar"
+    },
+    "教龄翻倍" : {
+      "kind" : "variable",
+      "shape" : "scalar"
+    },
+    "有导师" : {
+      "kind" : "variable",
+      "shape" : "scalar"
+    },
+    "等级" : {
+      "kind" : "set",
+      "shape" : "scalar"
+    },
+    "实验组" : {
+      "kind" : "set",
+      "shape" : "scalar"
+    },
+    "顺序" : {
+      "kind" : "set",
+      "shape" : "scalar"
+    }
+  },
+  "variables" : [ {
+    "name" : "总分",
+    "expr" : {
+      "op" : "sum",
+      "args" : [ {
+        "var" : "频率"
+      }, {
+        "var" : "满意度"
+      } ]
+    }
+  }, {
+    "name" : "满意甲",
+    "expr" : {
+      "var" : "满意度",
+      "path" : "a"
+    }
+  }, {
+    "name" : "来源标记",
+    "expr" : {
+      "op" : "if",
+      "args" : [ {
+        "op" : "isEmpty",
+        "args" : [ {
+          "var" : "渠道"
+        } ]
+      }, {
+        "var" : "来源"
+      }, {
+        "var" : "渠道"
+      } ]
+    }
+  }, {
+    "name" : "教龄翻倍",
+    "expr" : {
+      "op" : "*",
+      "args" : [ {
+        "var" : "教龄"
+      }, {
+        "lit" : 2.0
+      } ]
+    }
+  }, {
+    "name" : "有导师",
+    "expr" : {
+      "op" : "=",
+      "args" : [ {
+        "var" : "导师制"
+      }, {
+        "lit" : true
+      } ]
+    }
+  }, {
+    "name" : "等级分",
+    "expr" : {
+      "op" : "*",
+      "args" : [ {
+        "var" : "总分"
+      }, {
+        "lit" : 2.0
+      } ]
+    }
+  } ],
+  "items" : {
+    "i_intro" : {
+      "block" : "b_start",
+      "answerable" : false,
+      "required" : false
+    },
+    "i_age" : {
+      "code" : "年龄",
+      "block" : "b_start",
+      "answerable" : true,
+      "required" : true
+    },
+    "i_consent" : {
+      "code" : "同意",
+      "block" : "b_start",
+      "answerable" : true,
+      "required" : true
+    },
+    "i_beta" : {
+      "code" : "内测反馈",
+      "block" : "b_start",
+      "answerable" : true,
+      "required" : false,
+      "visibleIf" : {
+        "op" : "=",
+        "args" : [ {
+          "var" : "内测"
+        }, {
+          "lit" : true
+        } ]
+      }
+    },
+    "i_batch" : {
+      "code" : "批次说明",
+      "block" : "b_batch",
+      "answerable" : true,
+      "required" : false
+    },
+    "i_role" : {
+      "code" : "身份",
+      "block" : "b_profile",
+      "answerable" : true,
+      "required" : true
+    },
+    "i_major" : {
+      "code" : "专业",
+      "block" : "b_profile",
+      "answerable" : true,
+      "required" : false,
+      "visibleIf" : {
+        "op" : "=",
+        "args" : [ {
+          "var" : "身份"
+        }, {
+          "lit" : "student"
+        } ]
+      }
+    },
+    "i_years" : {
+      "code" : "教龄",
+      "block" : "b_profile",
+      "answerable" : true,
+      "required" : false,
+      "enableIf" : {
+        "op" : "=",
+        "args" : [ {
+          "var" : "身份"
+        }, {
+          "lit" : "teacher"
+        } ]
+      },
+      "requiredIf" : {
+        "op" : "=",
+        "args" : [ {
+          "var" : "身份"
+        }, {
+          "lit" : "teacher"
+        } ]
+      }
+    },
+    "i_mentor" : {
+      "code" : "导师制",
+      "block" : "b_profile",
+      "answerable" : true,
+      "required" : true,
+      "enableIf" : {
+        "op" : "=",
+        "args" : [ {
+          "var" : "身份"
+        }, {
+          "lit" : "teacher"
+        } ]
+      }
+    },
+    "i_freq" : {
+      "code" : "频率",
+      "block" : "b_profile",
+      "answerable" : true,
+      "required" : true
+    },
+    "i_scenes" : {
+      "code" : "场景",
+      "block" : "b_profile",
+      "answerable" : true,
+      "required" : false
+    },
+    "i_extra" : {
+      "code" : "备注",
+      "block" : "b_profile",
+      "answerable" : true,
+      "required" : false,
+      "requiredIf" : {
+        "op" : ">=",
+        "args" : [ {
+          "op" : "count",
+          "args" : [ {
+            "var" : "场景"
+          } ]
+        }, {
+          "lit" : 2.0
+        } ]
+      }
+    },
+    "i_sat" : {
+      "code" : "满意度",
+      "block" : "b_rating",
+      "answerable" : true,
+      "required" : true
+    },
+    "i_pref" : {
+      "code" : "偏好",
+      "block" : "b_rating",
+      "answerable" : true,
+      "required" : false,
+      "visibleIf" : {
+        "op" : ">=",
+        "args" : [ {
+          "var" : "总分"
+        }, {
+          "lit" : 3.0
+        } ]
+      }
+    },
+    "i_high" : {
+      "code" : "高分反馈",
+      "block" : "b_high",
+      "answerable" : true,
+      "required" : false
+    },
+    "i_low" : {
+      "code" : "低分反馈",
+      "block" : "b_low",
+      "answerable" : true,
+      "required" : false
+    },
+    "i_a" : {
+      "code" : "甲评分",
+      "block" : "b_a",
+      "answerable" : true,
+      "required" : false
+    },
+    "i_b" : {
+      "code" : "乙评分",
+      "block" : "b_b",
+      "answerable" : true,
+      "required" : false
+    },
+    "i_x" : {
+      "code" : "项X",
+      "block" : "b_x",
+      "answerable" : true,
+      "required" : false
+    },
+    "i_y" : {
+      "code" : "项Y",
+      "block" : "b_y",
+      "answerable" : true,
+      "required" : false
+    },
+    "i_nps" : {
+      "code" : "推荐",
+      "block" : "b_last",
+      "answerable" : true,
+      "required" : true
+    },
+    "i_after" : {
+      "code" : "补充",
+      "block" : "b_last",
+      "answerable" : true,
+      "required" : false
+    },
+    "i_tail" : {
+      "block" : "b_tail",
+      "answerable" : false,
+      "required" : false
+    }
+  },
+  "blocks" : {
+    "b_start" : { },
+    "b_batch" : {
+      "visibleIf" : {
+        "op" : ">=",
+        "args" : [ {
+          "var" : "批次"
+        }, {
+          "lit" : 1.0
+        } ]
+      }
+    },
+    "b_profile" : { },
+    "b_rating" : {
+      "visibleIf" : {
+        "op" : ">=",
+        "args" : [ {
+          "var" : "频率"
+        }, {
+          "lit" : 1.0
+        } ]
+      }
+    },
+    "b_high" : { },
+    "b_low" : { },
+    "b_a" : { },
+    "b_b" : { },
+    "b_x" : { },
+    "b_y" : { },
+    "b_last" : { },
+    "b_tail" : { }
+  }
+}

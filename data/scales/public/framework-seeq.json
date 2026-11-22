@@ -1,0 +1,67 @@
+{
+  "schemaVersion": "1.0",
+  "id": "framework-seeq",
+  "version": "1",
+  "kind": "framework",
+  "name": { "zh": "SEEQ 学生教学评价框架", "en": "Students' Evaluations of Educational Quality" },
+  "abbreviation": "SEEQ",
+  "citation": {
+    "original": "Marsh, H. W. (1982). SEEQ: A reliable, valid, and useful instrument for collecting students' evaluations of university teaching. British Journal of Educational Psychology, 52(1), 77-95."
+  },
+  "license": {
+    "category": "terms_required",
+    "usage": "embed",
+    "publicRepoAllowed": true,
+    "terms": "这里只收录维度名称和编写建议，不含原量表题目。原量表的题目受其版权约束。",
+    "checkedAt": "2026-11-10"
+  },
+  "audience": { "sensitivity": "neutral", "feedbackAllowed": false },
+  "transcription": { "status": "not_applicable" },
+  "dimensions": [
+    {
+      "id": "learning",
+      "name": { "zh": "学习收获", "en": "Learning/Value" },
+      "guidance": "了解学生觉得这门课带来了多少新知识和能力，以及课程内容对自身是否有价值。"
+    },
+    {
+      "id": "enthusiasm",
+      "name": { "zh": "教师热情", "en": "Instructor Enthusiasm" },
+      "guidance": "了解教师讲课时的投入和活力，以及这种状态能否带动学生的兴趣。"
+    },
+    {
+      "id": "organization",
+      "name": { "zh": "组织与清晰度", "en": "Organization/Clarity" },
+      "guidance": "了解课程安排和讲解的条理，比如重点是否突出、材料是否有准备、学生能否跟上。"
+    },
+    {
+      "id": "group_interaction",
+      "name": { "zh": "课堂互动", "en": "Group Interaction" },
+      "guidance": "了解课堂上的讨论和提问机会，以及学生是否愿意表达自己的看法。"
+    },
+    {
+      "id": "rapport",
+      "name": { "zh": "师生关系", "en": "Individual Rapport" },
+      "guidance": "了解学生课后向教师求助是否方便，教师是否关心学生个人的学习情况。"
+    },
+    {
+      "id": "breadth",
+      "name": { "zh": "内容广度", "en": "Breadth of Coverage" },
+      "guidance": "了解课程是否介绍了不同观点、学科背景和当前进展，而不是只讲单一内容。"
+    },
+    {
+      "id": "examinations",
+      "name": { "zh": "考核与评分", "en": "Examinations/Grading" },
+      "guidance": "了解考核是否公平、是否对应教学内容，以及学生能否从反馈中知道该怎么改进。"
+    },
+    {
+      "id": "assignments",
+      "name": { "zh": "作业与读物", "en": "Assignments/Readings" },
+      "guidance": "了解作业和阅读材料对理解课程内容有没有帮助，难度和质量是否合适。"
+    },
+    {
+      "id": "workload",
+      "name": { "zh": "负担与难度", "en": "Workload/Difficulty" },
+      "guidance": "了解课程的难度、节奏和课外投入时间，这个维度通常作为背景信息，不直接看高低好坏。"
+    }
+  ]
+}

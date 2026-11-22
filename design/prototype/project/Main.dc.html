@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>问渠工作台</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;500;600&amp;family=Noto+Serif+SC:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600&amp;family=Public+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fafaf7}
+a{color:#bd4f2e;text-decoration:none}a:hover{color:#a9452a}
+</style>
+</helmet>
+<div style="min-height: 1040px; background: #fafaf7; color: #191715; font-family: 'Lora','Noto Serif SC',serif; display: flex; flex-direction: column">
+  <header style="height: 60px; background: rgba(250,250,247,0.96); border-bottom: 1px solid #dedcd6; display: flex; align-items: stretch; justify-content: space-between; padding: 0 32px; gap: 16px">
+    <a href="Landing.dc.html" style="display: flex; align-items: center; gap: 10px; color: #191715">
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#191715"></circle><path d="M6 11c2.3-2 4.7-2 7 0s4.7 2 7 0M6 16c2.3-2 4.7-2 7 0s4.7 2 7 0" stroke="#fdfcf8" stroke-width="1.6" stroke-linecap="round"></path></svg>
+      <span style="font-size: 18px; font-weight: 500; letter-spacing: 0.02em">问渠</span>
+    </a>
+    <nav aria-label="工作区导航" style="display: flex; align-items: stretch; font-family: 'Public Sans','Noto Sans SC',sans-serif; font-size: 13px; font-weight: 500">
+      <a href="Main.dc.html" aria-current="page" style="display: flex; align-items: center; padding: 0 14px; color: #191715; border-bottom: 2px solid #e37756">工作台</a>
+      <a href="Editor.dc.html" style="display: flex; align-items: center; padding: 0 14px; color: #686662; border-bottom: 2px solid transparent">问卷</a>
+      <a href="#" style="display: flex; align-items: center; padding: 0 14px; color: #686662; border-bottom: 2px solid transparent">模板</a>
+      <a href="#" style="display: flex; align-items: center; padding: 0 14px; color: #686662; border-bottom: 2px solid transparent">题库</a>
+      <a href="#" style="display: flex; align-items: center; padding: 0 14px; color: #686662; border-bottom: 2px solid transparent">团队</a>
+    </nav>
+    <div style="display: flex; align-items: center; gap: 12px">
+      <button aria-label="通知" style="width: 36px; height: 36px; border: 0; background: transparent; color: #bd4f2e; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9"></path><path d="M10 20a2.2 2.2 0 0 0 4 0"></path></svg></button>
+      <div aria-label="当前用户" style="width: 32px; height: 32px; border-radius: 50%; background: #e8e6e0; display: flex; align-items: center; justify-content: center; font-family: 'Public Sans','Noto Sans SC',sans-serif; font-size: 13px; font-weight: 600">研</div>
+    </div>
+  </header>
+
+  <main style="width: 100%; max-width: 1280px; box-sizing: border-box; margin: 0 auto; padding: 40px 32px 56px; display: flex; flex-direction: column; gap: 28px">
+    <section style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px">
+      <div>
+        <p style="margin: 0 0 8px; font-family: 'Public Sans','Noto Sans SC',sans-serif; font-size: 12px; font-weight: 500; letter-spacing: 0.1em; color: #686662">研究小组空间</p>
+        <h1 style="margin: 0; font-size: 36px; line-height: 1.25; font-weight: 500; letter-spacing: -0.012em">工作台</h1>
+        <p style="margin: 8px 0 0; font-size: 16px; line-height: 1.75; color: #686662">3 份问卷正在收集，今天新增 128 份答卷。</p>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; font-family: 'Public Sans','Noto Sans SC',sans-serif">
+        <a href="#" style="height: 40px; display: inline-flex; align-items: center; padding: 0 16px; border: 1px solid #dedcd6; border-radius: 4.8px; color: #191715; font-size: 14px; font-weight: 500">从模板创建</a>
+        <a href="#" style="height: 40px; display: inline-flex; align-items: center; gap: 8px; padding: 0 16px; border: 1px solid #dedcd6; border-radius: 4.8px; color: #191715; font-size: 14px; font-weight: 500"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#bd4f2e" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"></path></svg>用 AI 生成</a>
+        <a href="Editor.dc.html" style="height: 40px; display: inline-flex; align-items: center; padding: 0 18px; border-radius: 4.8px; background: #bd4f2e; color: #fdfcf8; font-size: 14px; font-weight: 500">新建问卷</a>
+      </div>
+    </section>
+
+    <section aria-label="总览" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); background: #f2f0ea; border: 1px solid #dedcd6; border-radius: 4.8px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.72), 0 10px 24px -18px rgba(25,23,21,0.22)">
+      <sc-for list="{{stats}}" as="s" hint-placeholder-count="4">
+        <div style="padding: 22px 24px; border-right: 1px solid #dedcd6">
+          <p style="margin: 0; font-family: ui-monospace,Menlo,Consolas,monospace; font-size: 30px; font-weight: 700; line-height: 1.2">{{s.value}}</p>
+          <p style="margin: 6px 0 0; font-family: 'Public Sans','Noto Sans SC',sans-serif; font-size: 13px; color: #686662">{{s.label}}</p>
+        </div>
+      </sc-for>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+      <section aria-label="最近问卷" style="flex: 999 1 620px; min-width: 0; background: #f2f0ea; border: 1px solid #dedcd6; border-radius: 4.8px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.72), 0 10px 24px -18px rgba(25,23,21,0.22)">
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 20px 24px 12px">
+          <div>
+            <h2 style="margin: 0; font-size: 20px; font-weight: 500">最近问卷</h2>
+            <p style="margin: 4px 0 0; font-size: 14px; color: #686662">按最近更新排序</p>
+          </div>
+          <a href="#" style="font-family: 'Public Sans','Noto Sans SC',sans-serif; font-size: 13px; font-weight: 500; color: #a9452a">查看全部</a>
+        </div>
+        <div style="overflow-x: auto">
+          <div style="min-width: 620px; padding: 0 24px 12px">
+            <div style="display: grid; grid-template-columns: minmax(0,1fr) 92px 92px 92px; gap: 16px; padding: 8px 0; border-bottom: 1px solid #dedcd6; font-family: 'Public Sans','Noto Sans SC',sans-serif; font-size: 12px; font-weight: 500; color: #686662">
+              <span>问卷</span><span>状态</span><span style="text-align: right">答卷</span><span style="text-align: right">完成率</span>
+            </div>
+            <sc-for list="{{surveys}}" as="v" hint-placeholder-count="5">
+              <a href="Analysis.dc.html" style="display: grid; grid-template-columns: minmax(0,1fr) 92px 92px 92px; gap: 16px; align-items: center; min-height: 66px; padding: 10px 0; border-bottom: 1px solid #dedcd6; color: #191715">
+                <span style="min-width: 0">
+                  <span style="display: block; font-size: 16px; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{v.title}}</span>
+                  <span style="display: block; font-family: 'Public Sans','Noto Sans SC',sans-serif; font-size: 12px; color: #686662">{{v.kind}} · {{v.updated}}</span>
+                </span>
+                <span style="justify-self: start; display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 999px; background: {{v.tint}}; color: {{v.fg}}; font-family: 'Public Sans','Noto Sans SC',sans-serif; font-size: 12px; font-weight: 500"><span style="width: 6px; height: 6px; border-radius: 50%; background: {{v.fg}}"></span>{{v.state}}</span>
+                <span style="text-align: right; font-family: ui-monospace,Menlo,Consolas,monospace; font-size: 14px">{{v.count}}</span>
+                <span style="text-align: right; font-family: ui-monospace,Menlo,Consolas,monospace; font-size: 14px">{{v.rate}}</span>
+              </a>
+            </sc-for>
+          </div>
+        </div>
+      </section>
+
+      <aside style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+        <section aria-label="发布前待修复" style="background: #fdfcf8; border: 1.5px solid #191715; border-radius: 4.8px; box-shadow: 4px 4px 0 0 #191715; padding: 20px">
+          <p style="margin: 0; font-family: 'Public Sans','Noto Sans SC',sans-serif; font-size: 12px; font-weight: 500; letter-spacing: 0.1em; color: #c53732">发布前待修复</p>
+          <h2 style="margin: 8px 0 6px; font-size: 20px; font-weight: 500">课程满意度调查还不能发布</h2>
+          <p style="margin: 0 0 14px; font-size: 14px; line-height: 1.7; color: #686662">问卷编译器发现 1 个错误：第 12 题在任何路径上都不会出现。</p>
+          <a href="Flow.dc.html" style="display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 4.8px; background: #191715; color: #fdfcf8; font-family: 'Public Sans','Noto Sans SC',sans-serif; font-size: 13px; font-weight: 500">查看并修复</a>
+        </section>
+        <section aria-label="待处理" style="background: #f2f0ea; border: 1px solid #dedcd6; border-radius: 4.8px; padding: 18px 20px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.72), 0 10px 24px -18px rgba(25,23,21,0.22)">
+          <h2 style="margin: 0 0 8px; font-size: 20px; font-weight: 500">待处理</h2>
+          <sc-for list="{{todos}}" as="t" hint-placeholder-count="3">
+            <a href="{{t.href}}" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; border-top: 1px solid #dedcd6; color: #191715; font-size: 14px">
+              <span>{{t.label}}</span>
+              <span style="font-family: ui-monospace,Menlo,Consolas,monospace; font-size: 13px; color: {{t.fg}}">{{t.value}}</span>
+            </a>
+          </sc-for>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tone = {
+      live: { tint: 'rgba(109,135,82,0.16)', fg: '#4f6a3c' },
+      draft: { tint: 'rgba(112,154,194,0.18)', fg: '#3b6a96' },
+      paused: { tint: 'rgba(236,168,81,0.2)', fg: '#8a5a12' },
+      ended: { tint: '#e8e6e0', fg: '#686662' }
+    };
+    return {
+      stats: [
+        { value: '3', label: '收集中的问卷' },
+        { value: '128', label: '今日新增答卷' },
+        { value: '86.4%', label: '近 7 天完成率' },
+        { value: '17', label: '待复核的可疑答卷' }
+      ],
+      surveys: [
+        { title: '大学生使用生成式 AI 学习情况调查', kind: '研究问卷', updated: '10 分钟前更新', state: '收集中', count: '1,284', rate: '91.2%', ...tone.live },
+        { title: '软件工程课程满意度调查', kind: '调查问卷', updated: '1 小时前更新', state: '草稿', count: '0', rate: '—', ...tone.draft },
+        { title: '学习动机量表前测', kind: '研究问卷', updated: '昨天更新', state: '收集中', count: '436', rate: '88.7%', ...tone.live },
+        { title: '校园食堂满意度调查', kind: '调查问卷', updated: '昨天更新', state: '已暂停', count: '672', rate: '79.3%', ...tone.paused },
+        { title: 'UML 基础知识小测', kind: '考试', updated: '3 天前更新', state: '已结束', count: '58', rate: '100%', ...tone.ended }
+      ],
+      todos: [
+        { label: '可疑答卷待复核', value: '17', fg: '#8a5a12', href: 'Analysis.dc.html' },
+        { label: '配额即将用完', value: '大三 92%', fg: '#8a5a12', href: 'Distribute.dc.html' },
+        { label: '未完成邀请待催答', value: '46', fg: '#3b6a96', href: 'Distribute.dc.html' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,855 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wenqu.local/schema/survey/1.0.json",
+  "title": "问渠问卷协议 1.0",
+  "description": "描述问卷的结构。题型专属属性放在 props，由题型插件自己的 Schema 校验；逻辑是否正确由问卷编译器检查。",
+  "type": "object",
+  "required": [
+    "protocolVersion",
+    "meta",
+    "blocks",
+    "flow",
+    "endings"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "protocolVersion": {
+      "const": "1.0"
+    },
+    "meta": {
+      "$ref": "#/$defs/meta"
+    },
+    "settings": {
+      "$ref": "#/$defs/settings"
+    },
+    "hiddenFields": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/hiddenField"
+      }
+    },
+    "variables": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/variable"
+      }
+    },
+    "blocks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/block"
+      }
+    },
+    "flow": {
+      "$ref": "#/$defs/flowList"
+    },
+    "endings": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/ending"
+      }
+    },
+    "extensions": {
+      "description": "场景包的专属配置，键名是场景包编号，例如 pkg.research。",
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$"
+      }
+    },
+    "researchQuestions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/researchQuestion"
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+    },
+    "code": {
+      "description": "写在表达式和导出列里的变量名，允许中文。",
+      "type": "string",
+      "pattern": "^[\\p{L}_][\\p{L}\\p{N}_]{0,63}$"
+    },
+    "expr": {
+      "description": "表达式文本，语法见 docs/问卷协议.md。",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "richText": {
+      "type": "string",
+      "maxLength": 20000
+    },
+    "meta": {
+      "type": "object",
+      "required": [
+        "title",
+        "kind",
+        "language"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "$ref": "#/$defs/richText"
+        },
+        "kind": {
+          "description": "场景类型，决定默认内容和专属页面。",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "language": {
+          "type": "string",
+          "pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+        }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "displayMode": {
+          "enum": [
+            "page",
+            "single"
+          ],
+          "default": "page"
+        },
+        "showProgress": {
+          "type": "boolean",
+          "default": true
+        },
+        "showQuestionNumber": {
+          "type": "boolean",
+          "default": true
+        },
+        "allowBack": {
+          "type": "boolean",
+          "default": true
+        },
+        "timeLimitSeconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "themeId": {
+          "type": "string"
+        },
+        "aiEnabled": {
+          "description": "单份问卷的 AI 开关，受全局开关约束。",
+          "type": "boolean",
+          "default": true
+        },
+        "anonymity": {
+          "description": "对填写者的承诺，由编译器检查实际配置是否相符。",
+          "enum": [
+            "anonymous",
+            "confidential",
+            "identified"
+          ],
+          "default": "confidential"
+        },
+        "receipt": {
+          "description": "回执码设置。",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "allowWithdraw": {
+              "type": "boolean",
+              "default": true
+            },
+            "withdrawDays": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "result": {
+          "description": "结果页（PKG-06、PKG-13）：提交后给填写者看的分数。只在打开了结果反馈能力的场景包（测评）里生效。",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "variables": {
+              "description": "要展示的计算变量，按顺序，只能是数值变量。",
+              "type": "array",
+              "maxItems": 10,
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/code" }
+            },
+            "scales": {
+              "description": "展示量表得分。不允许结果反馈的量表、降级为参照框架的量表一律不展示。",
+              "type": "boolean",
+              "default": true
+            }
+          }
+        },
+        "echo": {
+          "description": "提交后向填写者展示的汇总结果。",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "minResponses": {
+              "type": "integer",
+              "minimum": 10,
+              "default": 30
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/code"
+              }
+            }
+          }
+        }
+      }
+    },
+    "hiddenField": {
+      "type": "object",
+      "required": [
+        "name",
+        "source"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/code"
+        },
+        "source": {
+          "enum": [
+            "url",
+            "invite",
+            "distribution"
+          ]
+        },
+        "default": {
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    },
+    "variable": {
+      "type": "object",
+      "required": [
+        "name",
+        "type",
+        "expr"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/code"
+        },
+        "type": {
+          "enum": [
+            "number",
+            "string",
+            "boolean"
+          ]
+        },
+        "expr": {
+          "$ref": "#/$defs/expr"
+        },
+        "label": {
+          "type": "string"
+        }
+      }
+    },
+    "block": {
+      "type": "object",
+      "required": [
+        "id",
+        "items"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "visibleIf": {
+          "$ref": "#/$defs/expr"
+        },
+        "shuffleItems": {
+          "type": "boolean",
+          "default": false
+        },
+        "pickItems": {
+          "description": "随机抽取的题目数，不填表示全部显示。",
+          "type": "integer",
+          "minimum": 1
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/item"
+          }
+        }
+      }
+    },
+    "item": {
+      "description": "题目或说明。note 这类不作答的类型可以没有 code，是否必须由题型插件和编译器决定。",
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "title"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "code": {
+          "$ref": "#/$defs/code"
+        },
+        "type": {
+          "description": "内置题型或插件题型，插件题型带命名空间，例如 ai.interview。",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$"
+        },
+        "title": {
+          "$ref": "#/$defs/richText"
+        },
+        "description": {
+          "$ref": "#/$defs/richText"
+        },
+        "required": {
+          "type": "boolean",
+          "default": false
+        },
+        "visibleIf": {
+          "$ref": "#/$defs/expr"
+        },
+        "enableIf": {
+          "$ref": "#/$defs/expr"
+        },
+        "requiredIf": {
+          "$ref": "#/$defs/expr"
+        },
+        "validations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/validation"
+          }
+        },
+        "jumps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/jump"
+          }
+        },
+        "props": {
+          "description": "题型专属属性，由题型插件的 Schema 校验。",
+          "type": "object"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rq": {
+          "description": "挂靠的研究问题编号。",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "whyAsked": {
+          "description": "告诉填写者为什么问这道题。",
+          "type": "string",
+          "maxLength": 200
+        },
+        "origin": {
+          "$ref": "#/$defs/origin"
+        },
+        "classification": {
+          "$ref": "#/$defs/classification"
+        }
+      }
+    },
+    "choice": {
+      "description": "选项结构，供选择类题型的 props 复用。",
+      "type": "object",
+      "required": [
+        "value",
+        "label"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "score": {
+          "type": "number"
+        },
+        "exclusive": {
+          "type": "boolean",
+          "default": false
+        },
+        "allowText": {
+          "type": "boolean",
+          "default": false
+        },
+        "pinned": {
+          "type": "boolean",
+          "default": false
+        },
+        "visibleIf": {
+          "$ref": "#/$defs/expr"
+        }
+      }
+    },
+    "validation": {
+      "type": "object",
+      "required": [
+        "expr",
+        "message"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "expr": {
+          "$ref": "#/$defs/expr"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "target": {
+      "type": "object",
+      "required": [
+        "kind",
+        "id"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "item",
+            "block",
+            "ending"
+          ]
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "jump": {
+      "type": "object",
+      "required": [
+        "when",
+        "to"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "when": {
+          "$ref": "#/$defs/expr"
+        },
+        "to": {
+          "$ref": "#/$defs/target"
+        }
+      }
+    },
+    "ending": {
+      "type": "object",
+      "required": [
+        "id",
+        "title"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "body": {
+          "$ref": "#/$defs/richText"
+        },
+        "redirectUrl": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "flowList": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/flowNode"
+      }
+    },
+    "flowNode": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/flowBlock"
+        },
+        {
+          "$ref": "#/$defs/flowBranch"
+        },
+        {
+          "$ref": "#/$defs/flowRandomizer"
+        },
+        {
+          "$ref": "#/$defs/flowSet"
+        },
+        {
+          "$ref": "#/$defs/flowEnd"
+        }
+      ]
+    },
+    "flowBlock": {
+      "type": "object",
+      "required": [
+        "type",
+        "block"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "block"
+        },
+        "block": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "flowBranch": {
+      "type": "object",
+      "required": [
+        "type",
+        "id",
+        "when",
+        "then"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "branch"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "when": {
+          "$ref": "#/$defs/expr"
+        },
+        "then": {
+          "$ref": "#/$defs/flowList"
+        },
+        "else": {
+          "$ref": "#/$defs/flowList"
+        }
+      }
+    },
+    "flowRandomizer": {
+      "type": "object",
+      "required": [
+        "type",
+        "id",
+        "mode",
+        "arms"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "randomizer"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "mode": {
+          "description": "assign 把填写者分到一个分组，shuffle 打乱各分支的先后顺序。",
+          "enum": [
+            "assign",
+            "shuffle"
+          ]
+        },
+        "saveAs": {
+          "description": "保存分组结果的变量名，用于后续分析。",
+          "$ref": "#/$defs/code"
+        },
+        "balance": {
+          "description": "even 表示按已回收人数保持各组均衡。",
+          "enum": [
+            "even",
+            "weighted",
+            "random"
+          ],
+          "default": "even"
+        },
+        "arms": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": [
+              "value",
+              "label",
+              "flow"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "value": {
+                "type": "string",
+                "minLength": 1
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "weight": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "flow": {
+                "$ref": "#/$defs/flowList"
+              }
+            }
+          }
+        }
+      }
+    },
+    "flowSet": {
+      "type": "object",
+      "required": [
+        "type",
+        "id",
+        "name",
+        "value"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "set"
+        },
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "$ref": "#/$defs/code"
+        },
+        "value": {
+          "$ref": "#/$defs/expr"
+        }
+      }
+    },
+    "flowEnd": {
+      "type": "object",
+      "required": [
+        "type",
+        "ending"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "end"
+        },
+        "ending": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "researchQuestion": {
+      "description": "这份问卷要回答的问题。题目通过 rq 字段挂靠到这里。",
+      "type": "object",
+      "required": [
+        "id",
+        "text"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "analysisPlan": {
+          "description": "预先写下打算怎么分析。",
+          "type": "string",
+          "maxLength": 1000
+        }
+      }
+    },
+    "origin": {
+      "description": "题目来源，用于来源检查和量表原题锁定。",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "scaleId",
+            "scaleVersion",
+            "itemId",
+            "textHash"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "scale"
+            },
+            "scaleId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "scaleVersion": {
+              "type": "string",
+              "minLength": 1
+            },
+            "itemId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "textHash": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "scaleId",
+            "dimension"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "framework"
+            },
+            "scaleId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "dimension": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "self"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "model",
+            "promptVersion",
+            "draftHash"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "ai_draft"
+            },
+            "model": {
+              "type": "string",
+              "minLength": 1
+            },
+            "promptVersion": {
+              "type": "string",
+              "minLength": 1
+            },
+            "draftHash": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    },
+    "classification": {
+      "description": "题目归入框架维度的结果。模型只给建议，status 为 confirmed 才参与计分。",
+      "type": "object",
+      "required": [
+        "framework",
+        "status"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "framework": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dimension": {
+          "type": "string",
+          "minLength": 1
+        },
+        "direction": {
+          "enum": [
+            "positive",
+            "reverse"
+          ]
+        },
+        "status": {
+          "enum": [
+            "suggested",
+            "confirmed",
+            "unclassified"
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "model": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

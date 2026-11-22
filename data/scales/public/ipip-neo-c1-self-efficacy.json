@@ -1,0 +1,193 @@
+{
+  "schemaVersion": "1.0",
+  "id": "ipip-neo-c1-self-efficacy",
+  "version": "1",
+  "kind": "instrument",
+  "name": {
+    "zh": "自我效能（IPIP-NEO C1）",
+    "en": "Preliminary IPIP scale measuring a construct similar to NEO-PI-R C1: Self-Efficacy"
+  },
+  "abbreviation": "IPIP-C1",
+  "license": {
+    "category": "public_domain",
+    "usage": "embed",
+    "publicRepoAllowed": true,
+    "terms": "IPIP 已进入公共领域，任何人可用于任何目的，无需申请许可。",
+    "url": "https://ipip.ori.org/newPermission.htm",
+    "checkedAt": "2026-11-09"
+  },
+  "audience": {
+    "sensitivity": "neutral",
+    "feedbackAllowed": true
+  },
+  "transcription": {
+    "status": "verified",
+    "sourceDocument": "https://ipip.ori.org/newNEOKey.htm（sha256 d0500dc01558d292，2026-11-09 下载）",
+    "verifiedBy": "scripts/scales/build_scales.py（自动提取，题目未经人工改动）",
+    "verifiedAt": "2026-11-09"
+  },
+  "responseScales": [
+    {
+      "id": "accuracy5",
+      "options": [
+        {
+          "value": 1,
+          "label": {
+            "en": "Very Inaccurate"
+          }
+        },
+        {
+          "value": 2,
+          "label": {
+            "en": "Moderately Inaccurate"
+          }
+        },
+        {
+          "value": 3,
+          "label": {
+            "en": "Neither Inaccurate nor Accurate"
+          }
+        },
+        {
+          "value": 4,
+          "label": {
+            "en": "Moderately Accurate"
+          }
+        },
+        {
+          "value": 5,
+          "label": {
+            "en": "Very Accurate"
+          }
+        }
+      ]
+    }
+  ],
+  "citation": {
+    "original": "Goldberg, L. R. (1999). A broad-bandwidth, public domain, personality inventory measuring the lower-level facets of several five-factor models. In I. Mervielde, I. Deary, F. De Fruyt, & F. Ostendorf (Eds.), Personality Psychology in Europe, Vol. 7 (pp. 7-28). Tilburg University Press.",
+    "url": "https://ipip.ori.org/newNEOKey.htm"
+  },
+  "dimensions": [
+    {
+      "id": "total",
+      "name": {
+        "zh": "自我效能",
+        "en": "Self-Efficacy"
+      },
+      "reliability": {
+        "alpha": 0.78,
+        "source": "https://ipip.ori.org/newNEOKey.htm"
+      }
+    }
+  ],
+  "items": [
+    {
+      "id": "q1",
+      "text": {
+        "en": "Complete tasks successfully."
+      },
+      "dimension": "total",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q2",
+      "text": {
+        "en": "Excel in what I do."
+      },
+      "dimension": "total",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q3",
+      "text": {
+        "en": "Handle tasks smoothly."
+      },
+      "dimension": "total",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q4",
+      "text": {
+        "en": "Am sure of my ground."
+      },
+      "dimension": "total",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q5",
+      "text": {
+        "en": "Come up with good solutions."
+      },
+      "dimension": "total",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q6",
+      "text": {
+        "en": "Know how to get things done."
+      },
+      "dimension": "total",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q7",
+      "text": {
+        "en": "Misjudge situations."
+      },
+      "dimension": "total",
+      "responseScale": "accuracy5",
+      "reverse": true
+    },
+    {
+      "id": "q8",
+      "text": {
+        "en": "Don't understand things."
+      },
+      "dimension": "total",
+      "responseScale": "accuracy5",
+      "reverse": true
+    },
+    {
+      "id": "q9",
+      "text": {
+        "en": "Have little to contribute."
+      },
+      "dimension": "total",
+      "responseScale": "accuracy5",
+      "reverse": true
+    },
+    {
+      "id": "q10",
+      "text": {
+        "en": "Don't see the consequences of things."
+      },
+      "dimension": "total",
+      "responseScale": "accuracy5",
+      "reverse": true
+    }
+  ],
+  "scoring": {
+    "scores": [
+      {
+        "id": "total",
+        "label": {
+          "zh": "自我效能",
+          "en": "Self-Efficacy"
+        },
+        "source": {
+          "allItems": true
+        },
+        "aggregate": "sum",
+        "missing": {
+          "policy": "require_all"
+        }
+      }
+    ]
+  }
+}

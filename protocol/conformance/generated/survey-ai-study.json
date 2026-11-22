@@ -1,0 +1,338 @@
+{
+  "engine" : 1,
+  "entry" : "block:b_consent",
+  "nodes" : {
+    "ending:end_done" : {
+      "kind" : "end",
+      "ending" : "end_done"
+    },
+    "ending:end_declined" : {
+      "kind" : "end",
+      "ending" : "end_declined"
+    },
+    "item:i_nps" : {
+      "kind" : "item",
+      "item" : "i_nps",
+      "next" : "ending:end_done"
+    },
+    "block:b_end" : {
+      "kind" : "block",
+      "block" : "b_end",
+      "next" : "item:i_nps",
+      "skip" : "ending:end_done"
+    },
+    "item:i_worry" : {
+      "kind" : "item",
+      "item" : "i_worry",
+      "next" : "block:b_end"
+    },
+    "item:i_attention" : {
+      "kind" : "item",
+      "item" : "i_attention",
+      "next" : "item:i_worry"
+    },
+    "item:i_rely" : {
+      "kind" : "item",
+      "item" : "i_rely",
+      "next" : "item:i_attention"
+    },
+    "item:i_scene" : {
+      "kind" : "item",
+      "item" : "i_scene",
+      "next" : "item:i_rely"
+    },
+    "block:b_usage" : {
+      "kind" : "block",
+      "block" : "b_usage",
+      "next" : "item:i_scene",
+      "skip" : "block:b_end"
+    },
+    "randomizer:f_group" : {
+      "kind" : "randomizer",
+      "id" : "f_group",
+      "mode" : "assign",
+      "balance" : "even",
+      "saveAs" : "实验分组",
+      "arms" : [ {
+        "value" : "A",
+        "label" : "正向表述",
+        "to" : "block:b_frame_a"
+      }, {
+        "value" : "B",
+        "label" : "负向表述",
+        "to" : "block:b_frame_b"
+      } ],
+      "next" : "block:b_usage"
+    },
+    "item:i_scene_a" : {
+      "kind" : "item",
+      "item" : "i_scene_a",
+      "next" : "block:b_usage"
+    },
+    "block:b_frame_a" : {
+      "kind" : "block",
+      "block" : "b_frame_a",
+      "next" : "item:i_scene_a",
+      "skip" : "block:b_usage"
+    },
+    "item:i_scene_b" : {
+      "kind" : "item",
+      "item" : "i_scene_b",
+      "next" : "block:b_usage"
+    },
+    "block:b_frame_b" : {
+      "kind" : "block",
+      "block" : "b_frame_b",
+      "next" : "item:i_scene_b",
+      "skip" : "block:b_usage"
+    },
+    "item:i_reason" : {
+      "kind" : "item",
+      "item" : "i_reason",
+      "next" : "block:b_end"
+    },
+    "block:b_reason" : {
+      "kind" : "block",
+      "block" : "b_reason",
+      "next" : "item:i_reason",
+      "skip" : "block:b_end"
+    },
+    "branch:f_used" : {
+      "kind" : "branch",
+      "id" : "f_used",
+      "when" : {
+        "op" : "=",
+        "args" : [ {
+          "var" : "用过AI"
+        }, {
+          "lit" : true
+        } ]
+      },
+      "then" : "randomizer:f_group",
+      "else" : "block:b_reason"
+    },
+    "item:i_used" : {
+      "kind" : "item",
+      "item" : "i_used",
+      "next" : "branch:f_used"
+    },
+    "item:i_grade" : {
+      "kind" : "item",
+      "item" : "i_grade",
+      "next" : "item:i_used"
+    },
+    "block:b_profile" : {
+      "kind" : "block",
+      "block" : "b_profile",
+      "next" : "item:i_grade",
+      "skip" : "branch:f_used"
+    },
+    "item:i_consent" : {
+      "kind" : "item",
+      "item" : "i_consent",
+      "next" : "block:b_profile",
+      "jumps" : [ {
+        "when" : {
+          "op" : "=",
+          "args" : [ {
+            "var" : "知情同意"
+          }, {
+            "lit" : false
+          } ]
+        },
+        "to" : "ending:end_declined"
+      } ]
+    },
+    "item:i_notice" : {
+      "kind" : "item",
+      "item" : "i_notice",
+      "next" : "item:i_consent"
+    },
+    "block:b_consent" : {
+      "kind" : "block",
+      "block" : "b_consent",
+      "next" : "item:i_notice",
+      "skip" : "block:b_profile"
+    }
+  },
+  "symbols" : {
+    "来源" : {
+      "kind" : "hidden",
+      "shape" : "scalar",
+      "default" : "未知"
+    },
+    "知情同意" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_consent"
+    },
+    "年级" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_grade"
+    },
+    "用过AI" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_used"
+    },
+    "场景感受A" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_scene_a"
+    },
+    "场景感受B" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_scene_b"
+    },
+    "使用场景" : {
+      "kind" : "question",
+      "shape" : "list",
+      "item" : "i_scene"
+    },
+    "依赖度" : {
+      "kind" : "question",
+      "shape" : "map",
+      "item" : "i_rely",
+      "scores" : {
+        "1" : 1.0,
+        "2" : 2.0,
+        "3" : 3.0,
+        "4" : 4.0,
+        "5" : 5.0
+      }
+    },
+    "注意力检验" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_attention"
+    },
+    "担忧" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_worry"
+    },
+    "未使用原因" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_reason"
+    },
+    "推荐度" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_nps"
+    },
+    "依赖度得分" : {
+      "kind" : "variable",
+      "shape" : "scalar"
+    },
+    "实验分组" : {
+      "kind" : "set",
+      "shape" : "scalar"
+    }
+  },
+  "variables" : [ {
+    "name" : "依赖度得分",
+    "expr" : {
+      "op" : "avg",
+      "args" : [ {
+        "var" : "依赖度",
+        "path" : "a"
+      }, {
+        "var" : "依赖度",
+        "path" : "b"
+      }, {
+        "op" : "-",
+        "args" : [ {
+          "lit" : 6.0
+        }, {
+          "var" : "依赖度",
+          "path" : "c"
+        } ]
+      } ]
+    }
+  } ],
+  "items" : {
+    "i_notice" : {
+      "block" : "b_consent",
+      "answerable" : false,
+      "required" : false
+    },
+    "i_consent" : {
+      "code" : "知情同意",
+      "block" : "b_consent",
+      "answerable" : true,
+      "required" : true
+    },
+    "i_grade" : {
+      "code" : "年级",
+      "block" : "b_profile",
+      "answerable" : true,
+      "required" : true
+    },
+    "i_used" : {
+      "code" : "用过AI",
+      "block" : "b_profile",
+      "answerable" : true,
+      "required" : true
+    },
+    "i_scene_a" : {
+      "code" : "场景感受A",
+      "block" : "b_frame_a",
+      "answerable" : true,
+      "required" : true
+    },
+    "i_scene_b" : {
+      "code" : "场景感受B",
+      "block" : "b_frame_b",
+      "answerable" : true,
+      "required" : true
+    },
+    "i_scene" : {
+      "code" : "使用场景",
+      "block" : "b_usage",
+      "answerable" : true,
+      "required" : true
+    },
+    "i_rely" : {
+      "code" : "依赖度",
+      "block" : "b_usage",
+      "answerable" : true,
+      "required" : true
+    },
+    "i_attention" : {
+      "code" : "注意力检验",
+      "block" : "b_usage",
+      "answerable" : true,
+      "required" : true
+    },
+    "i_worry" : {
+      "code" : "担忧",
+      "block" : "b_usage",
+      "answerable" : true,
+      "required" : false
+    },
+    "i_reason" : {
+      "code" : "未使用原因",
+      "block" : "b_reason",
+      "answerable" : true,
+      "required" : false
+    },
+    "i_nps" : {
+      "code" : "推荐度",
+      "block" : "b_end",
+      "answerable" : true,
+      "required" : true
+    }
+  },
+  "blocks" : {
+    "b_consent" : { },
+    "b_profile" : { },
+    "b_frame_a" : { },
+    "b_frame_b" : { },
+    "b_usage" : { },
+    "b_reason" : { },
+    "b_end" : { }
+  }
+}

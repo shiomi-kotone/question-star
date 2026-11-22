@@ -1,0 +1,653 @@
+{
+  "schemaVersion": "1.0",
+  "id": "ipip-bfm-50",
+  "version": "1",
+  "kind": "instrument",
+  "name": {
+    "zh": "大五人格标记（IPIP 50 题版）",
+    "en": "50-item IPIP representation of the Goldberg (1992) markers for the Big-Five factor structure"
+  },
+  "abbreviation": "IPIP-BFM-50",
+  "license": {
+    "category": "public_domain",
+    "usage": "embed",
+    "publicRepoAllowed": true,
+    "terms": "IPIP 已进入公共领域，任何人可用于任何目的，无需申请许可。",
+    "url": "https://ipip.ori.org/newPermission.htm",
+    "checkedAt": "2026-11-09"
+  },
+  "audience": {
+    "sensitivity": "neutral",
+    "feedbackAllowed": true
+  },
+  "transcription": {
+    "status": "verified",
+    "sourceDocument": "https://ipip.ori.org/newBigFive5broadKey.htm（sha256 8577862772802903，2026-11-09 下载），题序按 https://ipip.ori.org/New_IPIP-50-item-scale.htm",
+    "verifiedBy": "scripts/scales/build_scales.py（自动提取，题目未经人工改动）",
+    "verifiedAt": "2026-11-09"
+  },
+  "responseScales": [
+    {
+      "id": "accuracy5",
+      "options": [
+        {
+          "value": 1,
+          "label": {
+            "en": "Very Inaccurate"
+          }
+        },
+        {
+          "value": 2,
+          "label": {
+            "en": "Moderately Inaccurate"
+          }
+        },
+        {
+          "value": 3,
+          "label": {
+            "en": "Neither Inaccurate nor Accurate"
+          }
+        },
+        {
+          "value": 4,
+          "label": {
+            "en": "Moderately Accurate"
+          }
+        },
+        {
+          "value": 5,
+          "label": {
+            "en": "Very Accurate"
+          }
+        }
+      ]
+    }
+  ],
+  "citation": {
+    "original": "Goldberg, L. R. (1992). The development of markers for the Big-Five factor structure. Psychological Assessment, 4, 26-42.",
+    "url": "https://ipip.ori.org/newBigFive5broadKey.htm"
+  },
+  "dimensions": [
+    {
+      "id": "extraversion",
+      "name": {
+        "zh": "外向性",
+        "en": "Extraversion"
+      },
+      "reliability": {
+        "alpha": 0.87,
+        "source": "https://ipip.ori.org/newBigFive5broadKey.htm"
+      }
+    },
+    {
+      "id": "agreeableness",
+      "name": {
+        "zh": "宜人性",
+        "en": "Agreeableness"
+      },
+      "reliability": {
+        "alpha": 0.82,
+        "source": "https://ipip.ori.org/newBigFive5broadKey.htm"
+      }
+    },
+    {
+      "id": "conscientiousness",
+      "name": {
+        "zh": "尽责性",
+        "en": "Conscientiousness"
+      },
+      "reliability": {
+        "alpha": 0.79,
+        "source": "https://ipip.ori.org/newBigFive5broadKey.htm"
+      }
+    },
+    {
+      "id": "emotional_stability",
+      "name": {
+        "zh": "情绪稳定性",
+        "en": "Emotional Stability"
+      },
+      "reliability": {
+        "alpha": 0.86,
+        "source": "https://ipip.ori.org/newBigFive5broadKey.htm"
+      }
+    },
+    {
+      "id": "intellect",
+      "name": {
+        "zh": "智力与想象",
+        "en": "Intellect/Imagination"
+      },
+      "reliability": {
+        "alpha": 0.84,
+        "source": "https://ipip.ori.org/newBigFive5broadKey.htm"
+      }
+    }
+  ],
+  "items": [
+    {
+      "id": "q1",
+      "text": {
+        "en": "Am the life of the party."
+      },
+      "dimension": "extraversion",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q2",
+      "text": {
+        "en": "Feel little concern for others."
+      },
+      "dimension": "agreeableness",
+      "responseScale": "accuracy5",
+      "reverse": true
+    },
+    {
+      "id": "q3",
+      "text": {
+        "en": "Am always prepared."
+      },
+      "dimension": "conscientiousness",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q4",
+      "text": {
+        "en": "Get stressed out easily."
+      },
+      "dimension": "emotional_stability",
+      "responseScale": "accuracy5",
+      "reverse": true
+    },
+    {
+      "id": "q5",
+      "text": {
+        "en": "Have a rich vocabulary."
+      },
+      "dimension": "intellect",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q6",
+      "text": {
+        "en": "Don't talk a lot."
+      },
+      "dimension": "extraversion",
+      "responseScale": "accuracy5",
+      "reverse": true
+    },
+    {
+      "id": "q7",
+      "text": {
+        "en": "Am interested in people."
+      },
+      "dimension": "agreeableness",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q8",
+      "text": {
+        "en": "Leave my belongings around."
+      },
+      "dimension": "conscientiousness",
+      "responseScale": "accuracy5",
+      "reverse": true
+    },
+    {
+      "id": "q9",
+      "text": {
+        "en": "Am relaxed most of the time."
+      },
+      "dimension": "emotional_stability",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q10",
+      "text": {
+        "en": "Have difficulty understanding abstract ideas."
+      },
+      "dimension": "intellect",
+      "responseScale": "accuracy5",
+      "reverse": true
+    },
+    {
+      "id": "q11",
+      "text": {
+        "en": "Feel comfortable around people."
+      },
+      "dimension": "extraversion",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q12",
+      "text": {
+        "en": "Insult people."
+      },
+      "dimension": "agreeableness",
+      "responseScale": "accuracy5",
+      "reverse": true
+    },
+    {
+      "id": "q13",
+      "text": {
+        "en": "Pay attention to details."
+      },
+      "dimension": "conscientiousness",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q14",
+      "text": {
+        "en": "Worry about things."
+      },
+      "dimension": "emotional_stability",
+      "responseScale": "accuracy5",
+      "reverse": true
+    },
+    {
+      "id": "q15",
+      "text": {
+        "en": "Have a vivid imagination."
+      },
+      "dimension": "intellect",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q16",
+      "text": {
+        "en": "Keep in the background."
+      },
+      "dimension": "extraversion",
+      "responseScale": "accuracy5",
+      "reverse": true
+    },
+    {
+      "id": "q17",
+      "text": {
+        "en": "Sympathize with others' feelings."
+      },
+      "dimension": "agreeableness",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q18",
+      "text": {
+        "en": "Make a mess of things."
+      },
+      "dimension": "conscientiousness",
+      "responseScale": "accuracy5",
+      "reverse": true
+    },
+    {
+      "id": "q19",
+      "text": {
+        "en": "Seldom feel blue."
+      },
+      "dimension": "emotional_stability",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q20",
+      "text": {
+        "en": "Am not interested in abstract ideas."
+      },
+      "dimension": "intellect",
+      "responseScale": "accuracy5",
+      "reverse": true
+    },
+    {
+      "id": "q21",
+      "text": {
+        "en": "Start conversations."
+      },
+      "dimension": "extraversion",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q22",
+      "text": {
+        "en": "Am not interested in other people's problems."
+      },
+      "dimension": "agreeableness",
+      "responseScale": "accuracy5",
+      "reverse": true
+    },
+    {
+      "id": "q23",
+      "text": {
+        "en": "Get chores done right away."
+      },
+      "dimension": "conscientiousness",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q24",
+      "text": {
+        "en": "Am easily disturbed."
+      },
+      "dimension": "emotional_stability",
+      "responseScale": "accuracy5",
+      "reverse": true
+    },
+    {
+      "id": "q25",
+      "text": {
+        "en": "Have excellent ideas."
+      },
+      "dimension": "intellect",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q26",
+      "text": {
+        "en": "Have little to say."
+      },
+      "dimension": "extraversion",
+      "responseScale": "accuracy5",
+      "reverse": true
+    },
+    {
+      "id": "q27",
+      "text": {
+        "en": "Have a soft heart."
+      },
+      "dimension": "agreeableness",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q28",
+      "text": {
+        "en": "Often forget to put things back in their proper place."
+      },
+      "dimension": "conscientiousness",
+      "responseScale": "accuracy5",
+      "reverse": true
+    },
+    {
+      "id": "q29",
+      "text": {
+        "en": "Get upset easily."
+      },
+      "dimension": "emotional_stability",
+      "responseScale": "accuracy5",
+      "reverse": true
+    },
+    {
+      "id": "q30",
+      "text": {
+        "en": "Do not have a good imagination."
+      },
+      "dimension": "intellect",
+      "responseScale": "accuracy5",
+      "reverse": true
+    },
+    {
+      "id": "q31",
+      "text": {
+        "en": "Talk to a lot of different people at parties."
+      },
+      "dimension": "extraversion",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q32",
+      "text": {
+        "en": "Am not really interested in others."
+      },
+      "dimension": "agreeableness",
+      "responseScale": "accuracy5",
+      "reverse": true
+    },
+    {
+      "id": "q33",
+      "text": {
+        "en": "Like order."
+      },
+      "dimension": "conscientiousness",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q34",
+      "text": {
+        "en": "Change my mood a lot."
+      },
+      "dimension": "emotional_stability",
+      "responseScale": "accuracy5",
+      "reverse": true
+    },
+    {
+      "id": "q35",
+      "text": {
+        "en": "Am quick to understand things."
+      },
+      "dimension": "intellect",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q36",
+      "text": {
+        "en": "Don't like to draw attention to myself."
+      },
+      "dimension": "extraversion",
+      "responseScale": "accuracy5",
+      "reverse": true
+    },
+    {
+      "id": "q37",
+      "text": {
+        "en": "Take time out for others."
+      },
+      "dimension": "agreeableness",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q38",
+      "text": {
+        "en": "Shirk my duties."
+      },
+      "dimension": "conscientiousness",
+      "responseScale": "accuracy5",
+      "reverse": true
+    },
+    {
+      "id": "q39",
+      "text": {
+        "en": "Have frequent mood swings."
+      },
+      "dimension": "emotional_stability",
+      "responseScale": "accuracy5",
+      "reverse": true
+    },
+    {
+      "id": "q40",
+      "text": {
+        "en": "Use difficult words."
+      },
+      "dimension": "intellect",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q41",
+      "text": {
+        "en": "Don't mind being the center of attention."
+      },
+      "dimension": "extraversion",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q42",
+      "text": {
+        "en": "Feel others' emotions."
+      },
+      "dimension": "agreeableness",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q43",
+      "text": {
+        "en": "Follow a schedule."
+      },
+      "dimension": "conscientiousness",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q44",
+      "text": {
+        "en": "Get irritated easily."
+      },
+      "dimension": "emotional_stability",
+      "responseScale": "accuracy5",
+      "reverse": true
+    },
+    {
+      "id": "q45",
+      "text": {
+        "en": "Spend time reflecting on things."
+      },
+      "dimension": "intellect",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q46",
+      "text": {
+        "en": "Am quiet around strangers."
+      },
+      "dimension": "extraversion",
+      "responseScale": "accuracy5",
+      "reverse": true
+    },
+    {
+      "id": "q47",
+      "text": {
+        "en": "Make people feel at ease."
+      },
+      "dimension": "agreeableness",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q48",
+      "text": {
+        "en": "Am exacting in my work."
+      },
+      "dimension": "conscientiousness",
+      "responseScale": "accuracy5",
+      "reverse": false
+    },
+    {
+      "id": "q49",
+      "text": {
+        "en": "Often feel blue."
+      },
+      "dimension": "emotional_stability",
+      "responseScale": "accuracy5",
+      "reverse": true
+    },
+    {
+      "id": "q50",
+      "text": {
+        "en": "Am full of ideas."
+      },
+      "dimension": "intellect",
+      "responseScale": "accuracy5",
+      "reverse": false
+    }
+  ],
+  "scoring": {
+    "scores": [
+      {
+        "id": "extraversion",
+        "label": {
+          "zh": "外向性",
+          "en": "Extraversion"
+        },
+        "source": {
+          "dimension": "extraversion"
+        },
+        "aggregate": "sum",
+        "missing": {
+          "policy": "require_all"
+        }
+      },
+      {
+        "id": "agreeableness",
+        "label": {
+          "zh": "宜人性",
+          "en": "Agreeableness"
+        },
+        "source": {
+          "dimension": "agreeableness"
+        },
+        "aggregate": "sum",
+        "missing": {
+          "policy": "require_all"
+        }
+      },
+      {
+        "id": "conscientiousness",
+        "label": {
+          "zh": "尽责性",
+          "en": "Conscientiousness"
+        },
+        "source": {
+          "dimension": "conscientiousness"
+        },
+        "aggregate": "sum",
+        "missing": {
+          "policy": "require_all"
+        }
+      },
+      {
+        "id": "emotional_stability",
+        "label": {
+          "zh": "情绪稳定性",
+          "en": "Emotional Stability"
+        },
+        "source": {
+          "dimension": "emotional_stability"
+        },
+        "aggregate": "sum",
+        "missing": {
+          "policy": "require_all"
+        }
+      },
+      {
+        "id": "intellect",
+        "label": {
+          "zh": "智力与想象",
+          "en": "Intellect/Imagination"
+        },
+        "source": {
+          "dimension": "intellect"
+        },
+        "aggregate": "sum",
+        "missing": {
+          "policy": "require_all"
+        }
+      }
+    ]
+  }
+}

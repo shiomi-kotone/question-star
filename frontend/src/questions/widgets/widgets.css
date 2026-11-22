@@ -1,0 +1,332 @@
+/* 作答组件共用样式。只用 tokens.css 的变量；编辑画布里 disabled 的控件也要和填写端长得一样。 */
+
+.q-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* fieldset 默认 min-width: min-content，不重置会把窄屏撑出横向滚动 */
+.q-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* 文本输入 */
+.q-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: var(--text-body);
+  line-height: 1.7;
+}
+
+.q-input::placeholder {
+  color: var(--ink-muted);
+}
+
+.q-input:disabled {
+  opacity: 1;
+  color: var(--ink);
+  -webkit-text-fill-color: currentColor;
+  cursor: default;
+}
+
+textarea.q-input {
+  resize: vertical;
+}
+
+.q-input--short {
+  max-width: 16rem;
+}
+
+/* 单选、多选、是否的选项行 */
+.q-options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.q-options--row {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.q-options--row > .q-option {
+  flex: 1 1 200px;
+}
+
+.q-option-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.q-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: var(--text-body);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.q-option input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ink);
+  cursor: inherit;
+}
+
+.q-option.is-on {
+  border-color: var(--ink);
+  background: var(--surface);
+}
+
+.q-option.is-readonly {
+  cursor: default;
+}
+
+.q-option.is-limited {
+  color: var(--ink-muted);
+  cursor: not-allowed;
+}
+
+/* 选项选中、取消、悬停时颜色和边框短暂过渡；填写端、编辑画布、预览共用。只加过渡，不改各状态的外观。 */
+.q-option,
+.q-level,
+.q-star,
+.q-action {
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .q-option:not(.is-readonly, .is-limited, .is-on):hover {
+    background: var(--surface);
+  }
+
+  .q-level:not(:disabled, [aria-pressed="true"]):hover,
+  .q-action:not(:disabled, .q-action--primary, [aria-pressed="true"]):hover {
+    background: var(--secondary);
+  }
+
+  .q-action--primary:not(:disabled, [aria-pressed="true"]):hover {
+    background: var(--primary-strong);
+  }
+
+  .q-star:not(:disabled):hover {
+    color: var(--ink);
+  }
+}
+
+/* 等级按钮：矩阵、李克特、NPS */
+.q-levels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  gap: 6px;
+}
+
+.q-level {
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+
+.q-level[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-primary);
+}
+
+.q-level:disabled {
+  cursor: default;
+}
+
+.q-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin: var(--space-2) 0 0;
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-label);
+  line-height: 1.5;
+}
+
+.q-ends span:last-child {
+  text-align: right;
+}
+
+/* 星级 */
+.q-stars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.q-star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.q-star svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.q-star.is-filled {
+  color: var(--ink);
+}
+
+.q-star.is-filled svg {
+  fill: currentColor;
+}
+
+.q-star:disabled {
+  cursor: default;
+}
+
+/* 矩阵 */
+.q-matrix {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.q-matrix__key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: var(--text-label);
+  line-height: 1.5;
+}
+
+.q-matrix__key b {
+  margin-right: var(--space-1);
+  font-family: var(--font-mono);
+  font-weight: 400;
+}
+
+.q-matrix__row {
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+}
+
+.q-matrix__row legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 0;
+  font-family: var(--font-serif);
+  font-size: var(--text-body);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.q-matrix__row .q-levels {
+  clear: both;
+}
+
+/* 同意按钮 */
+.q-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.q-action {
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.q-action--primary {
+  border-color: transparent;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.q-action[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-primary);
+}
+
+.q-action:disabled {
+  cursor: default;
+}
+
+/* 说明文字 */
+.q-note {
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: var(--text-body);
+  line-height: 1.75;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

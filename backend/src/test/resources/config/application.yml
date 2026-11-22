@@ -1,0 +1,14 @@
+# 只在测试类路径上，覆盖 application.yml 的同名配置。
+# 集成测试共用 Spring 上下文，MockMvc 的请求默认都来自 127.0.0.1，
+# 按正式阈值会互相触发公开接口限流（SEC-01）。限流本身由 PublicRateLimitIntegrationTest 用小阈值单独测。
+wenqu:
+  public:
+    rate-limit:
+      start:
+        max-attempts: 100000
+      autosave:
+        max-attempts: 100000
+      submit:
+        max-attempts: 100000
+      verify-failures:
+        max-attempts: 100000

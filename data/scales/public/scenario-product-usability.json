@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0",
+  "id": "scenario-product-usability",
+  "version": "1",
+  "kind": "scenario",
+  "name": { "zh": "产品可用性调查" },
+  "description": { "zh": "了解用户使用某个软件或产品时遇到的问题和整体感受。" },
+  "citation": { "original": "问渠项目自拟" },
+  "license": {
+    "category": "free_unrestricted",
+    "usage": "embed",
+    "publicRepoAllowed": true,
+    "terms": "本项目自拟的问卷结构。",
+    "checkedAt": "2026-11-10"
+  },
+  "audience": { "sensitivity": "neutral", "feedbackAllowed": false },
+  "transcription": { "status": "not_applicable" },
+  "dimensions": [{ "id": "overall", "name": { "zh": "总体" } }],
+  "sections": [
+    { "id": "background", "title": "使用背景", "purpose": "了解使用时长、频率、设备和主要用途。" },
+    { "id": "tasks", "title": "任务完成情况", "purpose": "了解关键任务能否完成、用了多久、卡在哪一步。" },
+    { "id": "interface", "title": "界面与操作", "purpose": "了解信息是否好找、操作是否顺手、提示是否清楚。" },
+    { "id": "issues", "title": "问题与需求", "purpose": "收集遇到的错误、缺少的功能和替代做法。" },
+    { "id": "overall", "title": "总体评价", "purpose": "给出整体满意度、继续使用和推荐的意愿。" }
+  ]
+}

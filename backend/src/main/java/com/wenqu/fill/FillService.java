@@ -1,0 +1,507 @@
+package com.wenqu.fill;
+
+import com.wenqu.core.echo.EchoBuilder;
+import com.wenqu.core.result.ResultBuilder;
+import com.wenqu.event.SurveyEvents;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.wenqu.ai.InterviewService;
+import com.wenqu.common.BusinessException;
+import com.wenqu.common.JsonColumns;
+import com.wenqu.core.compiler.CompileOptions;
+import com.wenqu.core.runtime.AccessPassword;
+import com.wenqu.core.runtime.AnswerValidator;
+import com.wenqu.core.runtime.DistributionAccess.Status;
+import com.wenqu.core.runtime.QualityChecker;
+import com.wenqu.core.runtime.RandomAssigner;
+import com.wenqu.core.runtime.SurveyWalker;
+import com.wenqu.core.survey.QuestionTypes;
+import com.wenqu.core.survey.SurveyDefinition;
+import com.wenqu.core.survey.SurveyDefinition.Item;
+import com.wenqu.core.survey.SurveyReader;
+import com.wenqu.core.survey.TimingModel;
+import com.wenqu.survey.SurveyEntities.DistributionRow;
+import com.wenqu.survey.SurveyEntities.ResponseRow;
+import com.wenqu.survey.SurveyEntities.SurveyRow;
+import com.wenqu.survey.SurveyEntities.VersionRow;
+import com.wenqu.survey.SurveyMappers.DistributionMapper;
+import com.wenqu.survey.SurveyMappers.ResponseMapper;
+import com.wenqu.survey.SurveyMappers.SurveyMapper;
+import com.wenqu.survey.SurveyMappers.VersionMapper;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * 填写端：FIL-05、06、07、14、15，LOG-15，SEC-03～05、SEC-12，DST-04～08。前端传来的内容一律按发布快照重放后才保存。
+ *
+ * <p>投放规则（DST）：打开链接和开始新的作答检查全部规则（时间、暂停、上限、密码、按设备限制）；
+ * 续答已有会话不再检查；提交时只检查这个投放没有暂停、关闭、截止（问卷整体暂停时已经开始的会话仍能提交，是原有行为）。
+ * 回收上限不在提交时检查：开始作答时已经检查过，已经在填的人不能白填，所以最终回收数可能略超上限。
+ */
+@Service
+public class FillService {
+
+    private static final String IN_PROGRESS = "in_progress";
+    private static final String ABANDONED = "abandoned";
+    private static final List<String> NOT_COUNTED = List.of(ABANDONED, "invalid", "withdrawn");
+    private static final List<String> COLLECTED = List.of("submitted", "flagged");
+
+    private final SurveyMapper surveys;
+    private final VersionMapper versions;
+    private final DistributionMapper distributions;
+    private final ResponseMapper responses;
+    private final JsonColumns json;
+    private final AnswerValidator validator;
+    private final QualityChecker quality;
+    private final ReceiptService receipts;
+    private final DistributionGate gate;
+    private final InterviewService interviews;
+    private final ResultService results;
+    private final EchoService echoes;
+    private final SurveyEvents events;
+
+    public FillService(SurveyMapper surveys, VersionMapper versions, DistributionMapper distributions, ResponseMapper responses, JsonColumns json,
+                       ReceiptService receipts, DistributionGate gate, InterviewService interviews, SurveyEvents events, ResultService results, EchoService echoes) {
+        this.echoes = echoes;
+        this.results = results;
+        this.events = events;
+        this.interviews = interviews;
+        this.receipts = receipts;
+        this.gate = gate;
+        this.surveys = surveys;
+        this.versions = versions;
+        this.distributions = distributions;
+        this.responses = responses;
+        this.json = json;
+        QuestionTypes types = CompileOptions.defaults().types();
+        this.validator = new AnswerValidator(types);
+        this.quality = new QualityChecker(types, TimingModel.DEFAULT);
+    }
+
+    /** 不是 open 时只返回标题和起止时间，不返回问卷内容；设了密码的链接在验证前也一样。 */
+    public PublicForm form(String code, String passToken) {
+        Target target = target(code);
+        DistributionRow d = target.distribution();
+        String status = gate.entry(d, target.survey(), passToken).wire();
+        Instant opensAt = JsonColumns.instant(d.getOpensAt());
+        Instant closesAt = JsonColumns.instant(d.getClosesAt());
+        if (!"open".equals(status)) {
+            return new PublicForm(status, target.survey().getTitle(), null, null, null, opensAt, closesAt, false);
+        }
+        VersionRow version = versions.selectById(target.survey().getPublishedVersionId());
+        Map<String, Object> definition = json.map(version.getDefinition());
+        boolean interviewEnabled = interviews.available(definition);
+        return new PublicForm(status, target.survey().getTitle(), version.getId(),
+                FormSanitizer.forRespondent(definition), json.map(version.getCompiled()), opensAt, closesAt, interviewEnabled);
+    }
+
+    /** DST-07：密码正确时发短期通行令牌。这个接口按 IP 限流，见 PublicWebConfig。 */
+    public Verified verify(String code, String password) {
+        DistributionRow d = target(code).distribution();
+        if (d.getPasswordHash() == null) {
+            throw new BusinessException(HttpStatus.CONFLICT, "PASSWORD_NOT_REQUIRED", "这个链接不需要密码");
+        }
+        if (!AccessPassword.matches(password, d.getPasswordHash())) {
+            throw new BusinessException(HttpStatus.UNAUTHORIZED, "PASSWORD_WRONG", "密码不对，请再试一次");
+        }
+        DistributionGate.Pass pass = gate.issuePass(d);
+        return new Verified(pass.token(), pass.expiresAt());
+    }
+
+    private record Target(DistributionRow distribution, SurveyRow survey) {}
+
+    private Target target(String code) {
+        DistributionRow distribution = distributions.selectOne(Wrappers.<DistributionRow>lambdaQuery().eq(DistributionRow::getCode, code));
+        SurveyRow survey = distribution == null ? null : surveys.selectById(distribution.getSurveyId());
+        if (survey == null || survey.getDeletedAt() != null) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "FORM_NOT_FOUND", "找不到这份问卷");
+        }
+        return new Target(distribution, survey);
+    }
+
+    /** 填写端拒绝新的作答或提交时的错误。details 里带上状态，前端按它显示文案。 */
+    static BusinessException closed(Status status) {
+        if (status == Status.PASSWORD_REQUIRED) {
+            return new BusinessException(HttpStatus.FORBIDDEN, "PASSWORD_REQUIRED", "请先输入访问密码");
+        }
+        String message = switch (status) {
+            case NOT_PUBLISHED -> "这份问卷还没有发布";
+            case NOT_STARTED -> "这份问卷还没有开始收集";
+            case FULL -> "这份问卷已经收满了，感谢关注";
+            case PAUSED -> "这份问卷暂停收集了，请稍后再来";
+            default -> "这份问卷已经结束收集";
+        };
+        return new BusinessException(HttpStatus.CONFLICT, "FORM_CLOSED", message, List.of(Map.of("status", status.wire())));
+    }
+
+    @Transactional
+    public SessionView start(String code, String clientToken, Map<String, Object> hidden, String deviceId, String passToken) {
+        Target target = target(code);
+        ResponseRow existing = byToken(clientToken);
+        if (existing != null) {
+            // 续答已有会话：不受回收上限和密码限制。
+            return resume(existing, target);
+        }
+        Status status = gate.entry(target.distribution(), target.survey(), passToken);
+        if (status != Status.OPEN) {
+            throw closed(status);
+        }
+        Long surveyId = target.survey().getId();
+        VersionRow version = versions.selectById(target.survey().getPublishedVersionId());
+        Map<String, Object> definition = json.map(version.getDefinition());
+        Map<String, Object> compiled = json.map(version.getCompiled());
+        String deviceHash = deviceHash(definition, surveyId, deviceId);
+        if (alreadySubmittedHere(target.distribution(), deviceHash)) {
+            throw new BusinessException(HttpStatus.CONFLICT, "ALREADY_SUBMITTED", "这台设备已经提交过这份问卷了，感谢参与");
+        }
+
+        ResponseRow row = new ResponseRow();
+        row.setSurveyId(surveyId);
+        row.setVersionId(version.getId());
+        row.setDistributionId(target.distribution().getId());
+        row.setClientToken(clientToken);
+        row.setState(IN_PROGRESS);
+        row.setIsTest(false);
+        row.setAnswers("{}");
+        // 只定下打乱顺序；分组留到填写者走到随机分组时再分配（assign），没走到的人不占名额（LOG-15）。
+        row.setAssignments(json.write(new RandomAssigner(new SecureRandom()).assignShuffles(compiled)));
+        row.setHiddenFields(json.write(declaredHidden(definition, hidden)));
+        row.setDeviceHash(deviceHash);
+        try {
+            responses.insert(row);
+        } catch (DuplicateKeyException e) {
+            // 同一个 token 的并发请求，用先写入的那一份。
+            return resume(byToken(clientToken), target);
+        }
+        return view(row);
+    }
+
+    /**
+     * DST-08 按设备限制：同一个投放里，这台设备已经有已提交或可疑的答卷。
+     * 匿名问卷不记录设备（deviceHash 为空），没传设备标记时也无法判断，这两种情况放行；作者端已禁止匿名问卷选按设备限制。
+     */
+    private boolean alreadySubmittedHere(DistributionRow distribution, String deviceHash) {
+        return "device".equals(distribution.getRepeatLimit()) && deviceHash != null
+                && responses.exists(Wrappers.<ResponseRow>lambdaQuery()
+                        .eq(ResponseRow::getDistributionId, distribution.getId())
+                        .eq(ResponseRow::getDeviceHash, deviceHash)
+                        .eq(ResponseRow::getIsTest, false)
+                        .in(ResponseRow::getState, COLLECTED));
+    }
+
+    private SessionView resume(ResponseRow existing, Target target) {
+        if (!existing.getSurveyId().equals(target.survey().getId())) {
+            throw new BusinessException(HttpStatus.CONFLICT, "CLIENT_TOKEN_CONFLICT", "这个会话属于另一份问卷");
+        }
+        return view(existing);
+    }
+
+    /** 按需读取一次当前版本的分组人数。shuffle 和按权重分组用不到。 */
+    private final class VersionCounts implements RandomAssigner.Counts {
+        private final Long versionId;
+        private Map<String, Map<String, Long>> counts;
+
+        VersionCounts(Long versionId) {
+            this.versionId = versionId;
+        }
+
+        @Override
+        public long of(String randomizerId, String armValue) {
+            if (counts == null) {
+                counts = load();
+            }
+            return counts.getOrDefault(randomizerId, Map.of()).getOrDefault(armValue, 0L);
+        }
+
+        private Map<String, Map<String, Long>> load() {
+            Map<String, Map<String, Long>> result = new HashMap<>();
+            responses.selectList(Wrappers.<ResponseRow>lambdaQuery()
+                            .select(ResponseRow::getAssignments)
+                            .eq(ResponseRow::getVersionId, versionId)
+                            .notIn(ResponseRow::getState, NOT_COUNTED))
+                    .forEach(row -> json.map(row.getAssignments()).forEach((id, arm) -> {
+                        if (arm instanceof String value) {
+                            result.computeIfAbsent(id, key -> new HashMap<>()).merge(value, 1L, Long::sum);
+                        }
+                    }));
+            return result;
+        }
+    }
+
+    /** 只留下问卷声明过的字段。没传时写入默认值，和重放时看到的取值一致。 */
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> declaredHidden(Map<String, Object> definition, Map<String, Object> given) {
+        Map<String, Object> kept = new LinkedHashMap<>();
+        if (definition.get("hiddenFields") instanceof List<?> fields) {
+            for (Object element : fields) {
+                Map<String, Object> field = (Map<String, Object>) element;
+                String name = (String) field.get("name");
+                Object value = given == null ? null : given.get(name);
+                if (!(value instanceof String || value instanceof Number || value instanceof Boolean)) {
+                    value = field.get("default");
+                }
+                if (value != null) {
+                    kept.put(name, value);
+                }
+            }
+        }
+        return kept;
+    }
+
+    private static String deviceHash(Map<String, Object> definition, Long surveyId, String deviceId) {
+        boolean anonymous = definition.get("settings") instanceof Map<?, ?> settings && "anonymous".equals(settings.get("anonymity"));
+        if (anonymous || deviceId == null || deviceId.isEmpty()) {
+            return null;
+        }
+        return sha256(surveyId + ":" + deviceId);
+    }
+
+    private static String sha256(String text) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("JDK 缺少 SHA-256", e);
+        }
+    }
+
+    public SessionView session(String sessionId) {
+        return view(requireSession(byToken(sessionId)));
+    }
+
+    @Transactional
+    public void autosave(String sessionId, Map<String, Object> answers) {
+        requireSession(byToken(sessionId));
+        int updated = responses.update(Wrappers.<ResponseRow>lambdaUpdate()
+                .eq(ResponseRow::getClientToken, sessionId)
+                .eq(ResponseRow::getState, IN_PROGRESS)
+                .set(ResponseRow::getAnswers, json.write(answers)));
+        if (updated == 0) {
+            throw new BusinessException(HttpStatus.CONFLICT, "SESSION_CLOSED", "这次作答已经结束");
+        }
+    }
+
+    /**
+     * 填写者走到随机分组时分配（LOG-15）。answers 是填写端当前的答案，只用来判断走到了哪里，不保存；
+     * 已经分配的不再改。连着走到几个随机分组（比如一组的开头又是随机分组）时一次分完。
+     */
+    @Transactional
+    public Map<String, Object> assign(String sessionId, Map<String, Object> answers) {
+        ResponseRow row = requireSession(responses.selectOne(Wrappers.<ResponseRow>lambdaQuery()
+                .eq(ResponseRow::getClientToken, sessionId)
+                .last("for update")));
+        if (!IN_PROGRESS.equals(row.getState())) {
+            throw new BusinessException(HttpStatus.CONFLICT, "SESSION_CLOSED", "这次作答已经结束");
+        }
+        VersionRow version = versions.selectById(row.getVersionId());
+        return resolvePending(row, json.map(version.getCompiled()), answers);
+    }
+
+    /** 按当前答案走，遇到还没分配的随机分组就分配，直到走得过去。分配结果写回这份答卷。 */
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> resolvePending(ResponseRow row, Map<String, Object> compiled, Map<String, Object> answers) {
+        Map<String, Object> assignments = new LinkedHashMap<>(json.map(row.getAssignments()));
+        Map<String, Object> hidden = json.map(row.getHiddenFields());
+        RandomAssigner assigner = new RandomAssigner(new SecureRandom());
+        VersionCounts counts = new VersionCounts(row.getVersionId());
+        int limit = ((Map<String, Object>) compiled.get("nodes")).size();
+        boolean changed = false;
+        for (int round = 0; round < limit; round++) {
+            String pending = SurveyWalker.walk(compiled, new SurveyWalker.Input(answers, hidden, assignments), true).pending();
+            if (pending == null) {
+                break;
+            }
+            assignments.put(pending, assigner.assignOne(compiled, pending, counts));
+            changed = true;
+        }
+        if (changed) {
+            responses.update(Wrappers.<ResponseRow>lambdaUpdate()
+                    .eq(ResponseRow::getId, row.getId())
+                    .set(ResponseRow::getAssignments, json.write(assignments)));
+            row.setAssignments(json.write(assignments));
+        }
+        return assignments;
+    }
+
+    @Transactional
+    public SubmitResult submit(String sessionId, Map<String, Object> answers, List<String> path, Long durationMs) {
+        // 锁住这一行，并发的重复提交排队后会读到第一次的结果（FIL-06）。
+        ResponseRow row = requireSession(responses.selectOne(Wrappers.<ResponseRow>lambdaQuery()
+                .eq(ResponseRow::getClientToken, sessionId)
+                .last("for update")));
+        if (!IN_PROGRESS.equals(row.getState())) {
+            // 网络重试的重复提交：返回第一次的结果，结果页照样给。
+            return new SubmitResult(row.getEnding(), row.getState(), null, row.getReceiptHash() != null, results.forResponse(row).orElse(null),
+                    echoes.forResponse(row).orElse(null));
+        }
+        requireCollecting(row);
+        VersionRow version = versions.selectById(row.getVersionId());
+        Map<String, Object> compiled = json.map(version.getCompiled());
+        SurveyDefinition survey = SurveyReader.read(json.map(version.getDefinition()));
+
+        // 填写端正常会在走到随机分组时先请求分配；没请求过的（比如直接调接口）在这里补上。
+        Map<String, Object> assignments = resolvePending(row, compiled, answers);
+        SurveyWalker.Result walk = SurveyWalker.walk(compiled, new SurveyWalker.Input(answers, json.map(row.getHiddenFields()), assignments));
+        if (!walk.finished()) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_ENTITY, "ANSWER_INVALID", "问卷还没有填完");
+        }
+        if (path != null && !path.equals(walk.path())) {
+            throw new BusinessException(HttpStatus.CONFLICT, "LOGIC_MISMATCH", "提交的路径和问卷逻辑不一致，请刷新后重试");
+        }
+        AnswerValidator.Result checked = validator.validate(survey, compiled, walk, answers);
+        if (!checked.valid()) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_ENTITY, "ANSWER_INVALID", "有 " + checked.problems().size() + " 道题需要修改", checked.problems());
+        }
+        if (declinedConsent(survey, walk)) {
+            return saveDeclined(row, walk, durationMs);
+        }
+        // AI-13：访谈题里的追问必须是服务端发出过的，核对签名后去掉签名再保存。
+        List<AnswerValidator.Problem> forged = interviews.unverified(sessionId, survey, checked.cleaned());
+        if (!forged.isEmpty()) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_ENTITY, "ANSWER_INVALID", "有 " + forged.size() + " 道题需要修改", forged);
+        }
+        return saveCompleted(row, survey, walk, interviews.forStorage(survey, checked.cleaned()), durationMs);
+    }
+
+    /**
+     * 提交时只看这个投放有没有暂停、关闭、截止；不看回收上限（见类注释）。
+     * 问卷整体暂停或结束时已经开始的会话仍能提交，这是原有行为。答案已经暂存，投放恢复后可以接着提交。
+     */
+    private void requireCollecting(ResponseRow row) {
+        if (row.getDistributionId() == null) {
+            return;
+        }
+        DistributionRow distribution = distributions.selectById(row.getDistributionId());
+        SurveyRow survey = surveys.selectById(row.getSurveyId());
+        Status status = gate.submission(distribution, survey);
+        if (status != Status.OPEN) {
+            BusinessException closed = closed(status);
+            throw new BusinessException(closed.status(), "FORM_CLOSED", closed.getMessage() + "，答案已经暂存", closed.details());
+        }
+    }
+
+    private static boolean declinedConsent(SurveyDefinition survey, SurveyWalker.Result walk) {
+        Map<String, Item> items = new HashMap<>();
+        survey.blocks().forEach(block -> block.items().forEach(item -> items.put(item.id(), item)));
+        return walk.items().stream()
+                .map(visible -> items.get(visible.id()))
+                .anyMatch(item -> "consent".equals(item.type()) && Boolean.FALSE.equals(walk.values().get(item.code())));
+    }
+
+    /** 不同意参与的人，答案、计算结果、隐藏字段和设备标识都不保留，这是对填写者的承诺。 */
+    private SubmitResult saveDeclined(ResponseRow row, SurveyWalker.Result walk, Long durationMs) {
+        responses.update(Wrappers.<ResponseRow>lambdaUpdate()
+                .eq(ResponseRow::getId, row.getId())
+                .eq(ResponseRow::getState, IN_PROGRESS)
+                .set(ResponseRow::getState, ABANDONED)
+                .set(ResponseRow::getAnswers, "{}")
+                .set(ResponseRow::getComputed, null)
+                .set(ResponseRow::getHiddenFields, null)
+                .set(ResponseRow::getDeviceHash, null)
+                .set(ResponseRow::getReceiptHash, null)
+                .set(ResponseRow::getPath, json.write(walk.path()))
+                .set(ResponseRow::getEnding, walk.ending())
+                .set(ResponseRow::getDurationMs, durationMs));
+        events.publish(row.getSurveyId(), SurveyEvents.RESPONSE_DECLINED, Map.of("responseId", row.getId()));
+        return new SubmitResult(walk.ending(), ABANDONED, null, false, null, null);
+    }
+
+    private SubmitResult saveCompleted(ResponseRow row, SurveyDefinition survey, SurveyWalker.Result walk, Map<String, Object> cleaned, Long durationMs) {
+        List<QualityChecker.Flag> flags = new ArrayList<>(quality.check(survey, walk, cleaned, durationMs));
+        if (repeatedDevice(row)) {
+            flags.add(new QualityChecker.Flag("SEC-12", "同一设备已经提交过答卷"));
+        }
+        String state = flags.isEmpty() ? "submitted" : "flagged";
+        responses.update(Wrappers.<ResponseRow>lambdaUpdate()
+                .eq(ResponseRow::getId, row.getId())
+                .eq(ResponseRow::getState, IN_PROGRESS)
+                .set(ResponseRow::getState, state)
+                .set(ResponseRow::getAnswers, json.write(cleaned))
+                .set(ResponseRow::getComputed, json.write(walk.computed()))
+                .set(ResponseRow::getPath, json.write(walk.path()))
+                .set(ResponseRow::getEnding, walk.ending())
+                .set(ResponseRow::getDurationMs, durationMs)
+                .set(ResponseRow::getQualityFlags, json.write(flags))
+                .set(ResponseRow::getSubmittedAt, LocalDateTime.now()));
+        events.publish(row.getSurveyId(), SurveyEvents.RESPONSE_SUBMITTED, Map.of("responseId", row.getId(), "state", state));
+        announceIfFull(row);
+        // 结果页（PKG-06）按刚保存的答案和计算结果算。
+        ResponseRow saved = responses.selectById(row.getId());
+        ResultBuilder.Result result = results.forResponse(saved).orElse(null);
+        // 回声（FIL-16）：同辈的汇总，算上刚提交的这一份。
+        EchoBuilder.Echo echo = echoes.forResponse(saved).orElse(null);
+        if (!receipts.policy(row.getVersionId()).enabled()) {
+            return new SubmitResult(walk.ending(), state, null, false, result, echo);
+        }
+        // FIL-14：作答中已经领过码的不再发新码，免得填写者手里的码失效。
+        return new SubmitResult(walk.ending(), state, receipts.issueOnSubmit(row, state), true, result, echo);
+    }
+
+    /** 投放的回收数刚好到达上限时发一次“投放已收满”（EXT-05 的“配额满”）。 */
+    private void announceIfFull(ResponseRow row) {
+        if (row.getDistributionId() == null) {
+            return;
+        }
+        DistributionRow distribution = distributions.selectById(row.getDistributionId());
+        if (distribution == null || distribution.getMaxResponses() == null) {
+            return;
+        }
+        // 和填写入口判断“收满”用同一个计数。
+        if (gate.collected(distribution.getId()) == distribution.getMaxResponses()) {
+            events.publish(row.getSurveyId(), SurveyEvents.DISTRIBUTION_FULL, null,
+                    Map.of("distributionId", distribution.getId(), "name", distribution.getName(), "maxResponses", distribution.getMaxResponses()));
+        }
+    }
+
+    private boolean repeatedDevice(ResponseRow row) {
+        return row.getDeviceHash() != null && responses.exists(Wrappers.<ResponseRow>lambdaQuery()
+                .eq(ResponseRow::getSurveyId, row.getSurveyId())
+                .eq(ResponseRow::getDeviceHash, row.getDeviceHash())
+                .ne(ResponseRow::getId, row.getId())
+                .in(ResponseRow::getState, COLLECTED));
+    }
+
+    private ResponseRow byToken(String token) {
+        return responses.selectOne(Wrappers.<ResponseRow>lambdaQuery().eq(ResponseRow::getClientToken, token));
+    }
+
+    /** 回收站里的问卷按不存在处理，它的会话也一样。 */
+    private ResponseRow requireSession(ResponseRow row) {
+        SurveyRow survey = row == null ? null : surveys.selectById(row.getSurveyId());
+        if (survey == null || survey.getDeletedAt() != null) {
+            throw new BusinessException(HttpStatus.NOT_FOUND, "SESSION_NOT_FOUND", "找不到这次作答");
+        }
+        return row;
+    }
+
+    private SessionView view(ResponseRow row) {
+        return new SessionView(row.getClientToken(), json.map(row.getAssignments()), json.map(row.getAnswers()), row.getState());
+    }
+
+    /**
+     * opensAt、closesAt 是投放的起止时间（DST-04），没设时为空。
+     * interviewEnabled：AI 访谈追问可用（全局开启、模型可用、问卷没关 AI），为 false 时访谈题按普通文本题填写（AI-11）。
+     */
+    public record PublicForm(String status, String title, Long versionId, Map<String, Object> definition, Map<String, Object> compiled,
+                             Instant opensAt, Instant closesAt, boolean interviewEnabled) {}
+
+    public record Verified(String token, Instant expiresAt) {}
+
+    public record SessionView(String sessionId, Map<String, Object> assignments, Map<String, Object> answers, String state) {}
+
+    /** receipt 只在这次新发了回执码时有值；receiptIssued 表示这份答卷有回执码（可能是之前发的）。 */
+    /** result 是结果页（PKG-06），只有测评之类打开了结果反馈的问卷才有。 */
+    public record SubmitResult(String ending, String state, String receipt, boolean receiptIssued, ResultBuilder.Result result, EchoBuilder.Echo echo) {}
+}

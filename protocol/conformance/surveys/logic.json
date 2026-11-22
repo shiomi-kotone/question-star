@@ -1,0 +1,174 @@
+{
+  "protocolVersion": "1.0",
+  "meta": { "title": "解释器对照问卷", "kind": "general", "language": "zh-CN" },
+  "settings": { "anonymity": "confidential" },
+  "hiddenFields": [
+    { "name": "来源", "source": "url", "default": "未知" },
+    { "name": "批次", "source": "url", "default": 1 },
+    { "name": "内测", "source": "invite", "default": false },
+    { "name": "渠道", "source": "distribution" }
+  ],
+  "variables": [
+    { "name": "等级分", "type": "number", "expr": "{总分} * 2" },
+    { "name": "总分", "type": "number", "expr": "sum({频率}, {满意度})" },
+    { "name": "满意甲", "type": "number", "expr": "{满意度.a}" },
+    { "name": "来源标记", "type": "string", "expr": "if(isEmpty({渠道}), {来源}, {渠道})" },
+    { "name": "教龄翻倍", "type": "number", "expr": "{教龄} * 2" },
+    { "name": "有导师", "type": "boolean", "expr": "{导师制} = true" }
+  ],
+  "blocks": [
+    {
+      "id": "b_start",
+      "title": "开始",
+      "items": [
+        { "id": "i_intro", "type": "note", "title": "说明文字。" },
+        {
+          "id": "i_age", "code": "年龄", "type": "number", "title": "你的年龄是？", "required": true,
+          "jumps": [{ "when": "{年龄} < 18", "to": { "kind": "ending", "id": "end_minor" } }]
+        },
+        {
+          "id": "i_consent", "code": "同意", "type": "consent", "title": "你是否同意参与？", "required": true,
+          "jumps": [{ "when": "{同意} = false", "to": { "kind": "ending", "id": "end_declined" } }]
+        },
+        { "id": "i_beta", "code": "内测反馈", "type": "short_text", "title": "内测反馈是什么？", "visibleIf": "{内测} = true" }
+      ]
+    },
+    {
+      "id": "b_batch",
+      "title": "批次题",
+      "visibleIf": "{批次} >= 1",
+      "items": [
+        { "id": "i_batch", "code": "批次说明", "type": "short_text", "title": "批次说明是什么？" }
+      ]
+    },
+    {
+      "id": "b_profile",
+      "title": "基本情况",
+      "items": [
+        {
+          "id": "i_role", "code": "身份", "type": "single_choice", "title": "你的身份是？", "required": true,
+          "props": { "choices": [
+            { "value": "student", "label": "学生" },
+            { "value": "teacher", "label": "教师" },
+            { "value": "other", "label": "其他", "allowText": true }
+          ] },
+          "jumps": [{ "when": "{身份} = \"other\"", "to": { "kind": "item", "id": "i_extra" } }]
+        },
+        { "id": "i_major", "code": "专业", "type": "short_text", "title": "你的专业是？", "visibleIf": "{身份} = \"student\"" },
+        {
+          "id": "i_years", "code": "教龄", "type": "number", "title": "你的教龄是多少年？",
+          "enableIf": "{身份} = \"teacher\"", "requiredIf": "{身份} = \"teacher\""
+        },
+        { "id": "i_mentor", "code": "导师制", "type": "yes_no", "title": "你们是否实行导师制？", "required": true, "enableIf": "{身份} = \"teacher\"" },
+        {
+          "id": "i_freq", "code": "频率", "type": "single_choice", "title": "你使用的频率如何？", "required": true,
+          "props": { "choices": [
+            { "value": "never", "label": "从不", "score": 0 },
+            { "value": "some", "label": "偶尔", "score": 1 },
+            { "value": "often", "label": "经常", "score": 2 }
+          ] }
+        },
+        {
+          "id": "i_scenes", "code": "场景", "type": "multiple_choice", "title": "你在哪些场景使用？",
+          "props": { "choices": [
+            { "value": "a", "label": "场景一" },
+            { "value": "b", "label": "场景二" },
+            { "value": "c", "label": "场景三" }
+          ] }
+        },
+        { "id": "i_extra", "code": "备注", "type": "short_text", "title": "还有什么补充？", "requiredIf": "count({场景}) >= 2" }
+      ]
+    },
+    {
+      "id": "b_rating",
+      "title": "评价",
+      "visibleIf": "{频率} >= 1",
+      "items": [
+        {
+          "id": "i_sat", "code": "满意度", "type": "matrix_single", "title": "你对以下方面的满意程度如何？", "required": true,
+          "props": {
+            "rows": [
+              { "value": "a", "label": "方面一" },
+              { "value": "b", "label": "方面二" },
+              { "value": "c", "label": "方面三" }
+            ],
+            "columns": [
+              { "value": "low", "label": "低", "score": 1 },
+              { "value": "mid", "label": "中", "score": 3 },
+              { "value": "high", "label": "高", "score": 5 }
+            ]
+          }
+        },
+        {
+          "id": "i_pref", "code": "偏好", "type": "matrix_single", "title": "你更偏向哪一侧？", "visibleIf": "{总分} >= 3",
+          "props": {
+            "rows": [
+              { "value": "x", "label": "第一项" },
+              { "value": "y", "label": "第二项" }
+            ],
+            "columns": [
+              { "value": "l", "label": "左" },
+              { "value": "r", "label": "右" }
+            ]
+          }
+        }
+      ]
+    },
+    { "id": "b_high", "title": "高分", "items": [{ "id": "i_high", "code": "高分反馈", "type": "short_text", "title": "高分反馈是什么？" }] },
+    { "id": "b_low", "title": "低分", "items": [{ "id": "i_low", "code": "低分反馈", "type": "short_text", "title": "低分反馈是什么？" }] },
+    { "id": "b_a", "title": "甲组", "items": [{ "id": "i_a", "code": "甲评分", "type": "rating", "title": "甲组材料的评分是？" }] },
+    { "id": "b_b", "title": "乙组", "items": [{ "id": "i_b", "code": "乙评分", "type": "rating", "title": "乙组材料的评分是？" }] },
+    { "id": "b_x", "title": "材料X", "items": [{ "id": "i_x", "code": "项X", "type": "short_text", "title": "材料 X 的感受是？" }] },
+    { "id": "b_y", "title": "材料Y", "items": [{ "id": "i_y", "code": "项Y", "type": "short_text", "title": "材料 Y 的感受是？" }] },
+    {
+      "id": "b_last",
+      "title": "总体",
+      "items": [
+        {
+          "id": "i_nps", "code": "推荐", "type": "nps", "title": "你有多大可能推荐？", "required": true,
+          "jumps": [
+            { "when": "{推荐} <= 2", "to": { "kind": "ending", "id": "end_low" } },
+            { "when": "{推荐} <= 6", "to": { "kind": "block", "id": "b_tail" } }
+          ]
+        },
+        { "id": "i_after", "code": "补充", "type": "short_text", "title": "推荐的理由是？" }
+      ]
+    },
+    { "id": "b_tail", "title": "收尾", "items": [{ "id": "i_tail", "type": "note", "title": "即将结束。" }] }
+  ],
+  "flow": [
+    { "type": "block", "block": "b_start" },
+    { "type": "block", "block": "b_batch" },
+    { "type": "block", "block": "b_profile" },
+    { "type": "block", "block": "b_rating" },
+    { "type": "set", "id": "s_level", "name": "等级", "value": "if({总分} >= 8, \"高\", \"低\")" },
+    {
+      "type": "branch", "id": "f_level", "when": "{等级} = \"高\"",
+      "then": [{ "type": "block", "block": "b_high" }],
+      "else": [{ "type": "block", "block": "b_low" }]
+    },
+    {
+      "type": "randomizer", "id": "r_group", "mode": "assign", "saveAs": "实验组",
+      "arms": [
+        { "value": "A", "label": "甲组", "flow": [{ "type": "block", "block": "b_a" }] },
+        { "value": "B", "label": "乙组", "flow": [{ "type": "block", "block": "b_b" }] }
+      ]
+    },
+    {
+      "type": "randomizer", "id": "r_order", "mode": "shuffle", "saveAs": "顺序",
+      "arms": [
+        { "value": "X", "label": "材料 X", "flow": [{ "type": "block", "block": "b_x" }] },
+        { "value": "Y", "label": "材料 Y", "flow": [{ "type": "block", "block": "b_y" }] }
+      ]
+    },
+    { "type": "block", "block": "b_last" },
+    { "type": "block", "block": "b_tail" },
+    { "type": "end", "ending": "end_done" }
+  ],
+  "endings": [
+    { "id": "end_done", "title": "感谢参与" },
+    { "id": "end_minor", "title": "未满 18 岁" },
+    { "id": "end_declined", "title": "未同意" },
+    { "id": "end_low", "title": "提前结束" }
+  ]
+}

@@ -1,0 +1,205 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: var(--text-body);
+  line-height: 1.75;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 500;
+}
+
+a {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--primary-strong);
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+/* 原生勾选框和单选框默认是浏览器的蓝色，和暖色纸面不搭；统一用墨色，和填写端的控件一致。 */
+input[type='checkbox'],
+input[type='radio'] {
+  accent-color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.sans {
+  font-family: var(--font-sans);
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.kicker {
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: var(--ink-muted);
+}
+
+.section {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-section);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* 按下：轻微下压，同时收掉悬停时的阴影。 */
+.button:active:not(:disabled) {
+  box-shadow: none;
+  transform: translateY(1px);
+}
+
+.button--primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.button--primary:hover:not(:disabled) {
+  background: var(--primary-strong);
+  color: var(--on-primary);
+  box-shadow: var(--elev-2);
+}
+
+.button--ink {
+  background: var(--ink);
+  color: var(--on-primary);
+}
+
+/* 墨色按钮悬停：向纸面色靠一点（浅色下变浅，深色下变深），并浮起一层。 */
+.button--ink:hover:not(:disabled) {
+  background: var(--ink-hover);
+  color: var(--on-primary);
+  box-shadow: var(--elev-2);
+}
+
+.button--ghost {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.button--ghost:hover:not(:disabled) {
+  background: var(--secondary);
+  color: var(--ink);
+}
+
+.button--primary:active:not(:disabled),
+.button--ink:active:not(:disabled) {
+  box-shadow: none;
+}
+
+/*
+ * 层次工具类。规则：越靠上的东西表面越亮、阴影越大。
+ * 纸面 --bg → 分区 .section → 浮起 .raised → 抬起 .liftable:hover → 浮层（UiDialog、UiDrawer）。
+ */
+
+/* 下沉区：画布、输入区这类“比纸面低”的区域，用内阴影表示凹下去。 */
+.sunken {
+  background: var(--surface-sunken);
+  box-shadow: var(--elev-sunken);
+}
+
+/* 浮起卡片：放在分区或下沉区上的一张纸。 */
+.raised {
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--elev-2);
+}
+
+/* 可抬起：和 .raised 一起用在可点击的卡片上，悬停或键盘聚焦时升到抬起层并上移 1px。 */
+.liftable {
+  transition:
+    box-shadow var(--dur) var(--ease-out),
+    transform var(--dur) var(--ease-out),
+    border-color var(--dur) var(--ease-out);
+}
+
+.liftable:hover,
+.liftable:focus-visible,
+.liftable.is-lifted {
+  box-shadow: var(--elev-3);
+  transform: translateY(-1px);
+}
+
+/* 系统要求减少动态效果时，关掉全部过渡和动画，时长变量同时清零。 */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur: 0ms;
+    --dur-slow: 0ms;
+    --dur-ambient: 0ms;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

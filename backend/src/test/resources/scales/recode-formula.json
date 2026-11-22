@@ -1,0 +1,64 @@
+{
+  "schemaVersion": "1.0",
+  "id": "test-recode-formula",
+  "version": "1",
+  "kind": "instrument",
+  "demo": true,
+  "name": { "zh": "重新编码和常模测试夹具（不含原题）" },
+  "citation": { "original": "测试数据，只验证计分公式，不包含量表原题。" },
+  "license": { "category": "public_domain", "usage": "embed", "publicRepoAllowed": true, "checkedAt": "2026-11-09" },
+  "audience": { "sensitivity": "neutral", "feedbackAllowed": true },
+  "transcription": { "status": "not_applicable" },
+  "responseScales": [
+    {
+      "id": "recoded",
+      "options": [
+        { "value": 1, "label": { "zh": "1" }, "score": 100 },
+        { "value": 2, "label": { "zh": "2" }, "score": 75 },
+        { "value": 3, "label": { "zh": "3" }, "score": 50 },
+        { "value": 4, "label": { "zh": "4" }, "score": 25 },
+        { "value": 5, "label": { "zh": "5" }, "score": 0 }
+      ]
+    }
+  ],
+  "dimensions": [{ "id": "d", "name": { "zh": "维度" } }],
+  "items": [
+    { "id": "a", "text": { "zh": "占位" }, "dimension": "d", "responseScale": "recoded" },
+    { "id": "b", "text": { "zh": "占位" }, "dimension": "d", "responseScale": "recoded" },
+    { "id": "c", "text": { "zh": "占位" }, "dimension": "d", "responseScale": "recoded" }
+  ],
+  "scoring": {
+    "scores": [
+      {
+        "id": "mean_score",
+        "label": { "zh": "均分" },
+        "source": { "dimension": "d" },
+        "aggregate": "mean",
+        "missing": { "policy": "min_answered", "minAnswered": 2 }
+      },
+      {
+        "id": "sum_score",
+        "label": { "zh": "总分" },
+        "source": { "items": ["a", "b", "c"] },
+        "aggregate": "sum",
+        "missing": { "policy": "min_answered", "minAnswered": 2 }
+      },
+      {
+        "id": "normal_score",
+        "label": { "zh": "正态常模" },
+        "source": { "dimension": "d" },
+        "aggregate": "mean",
+        "missing": { "policy": "require_all" },
+        "norm": { "type": "normal", "population": "测试人群", "source": "测试", "mean": 50, "sd": 10 }
+      },
+      {
+        "id": "table_score",
+        "label": { "zh": "百分位常模" },
+        "source": { "dimension": "d" },
+        "aggregate": "mean",
+        "missing": { "policy": "require_all" },
+        "norm": { "type": "table", "population": "测试人群", "source": "测试", "points": [[0, 0], [50, 40], [100, 100]] }
+      }
+    ]
+  }
+}

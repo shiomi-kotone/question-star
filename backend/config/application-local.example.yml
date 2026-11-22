@@ -1,0 +1,22 @@
+# 复制成同目录的 application-local.yml，再填写数据库账号。
+# application-local.yml 已被 .gitignore 排除，不会进入仓库。
+# 默认连接 127.0.0.1:3307，换端口用环境变量 DB_URL。
+spring:
+  datasource:
+    username: wenqu
+    password: 在这里填写数据库密码
+
+# AI 功能的配置。不填密钥时 AI 按钮不可用，其他功能不受影响。
+wenqu:
+  ai:
+    enabled: true
+    # anthropic（Claude，默认）或 openai（OpenAI 兼容接口，例如 Gemini）。
+    provider: anthropic
+    api-key: ""
+    # anthropic：通过中转服务访问时填写地址，直连官方时留空。
+    # openai：必须填写，例如 https://generativelanguage.googleapis.com/v1beta/openai
+    base-url: ""
+    # openai 必须填写模型名，例如 gemini-4-hydrogen。
+    model: claude-opus-5-5
+    # 仅 openai：思考 token 也占 max_tokens，额外留出的余量。
+    # reasoning-headroom-tokens: 8000

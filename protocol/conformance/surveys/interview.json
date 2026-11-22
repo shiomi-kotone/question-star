@@ -1,0 +1,24 @@
+{
+  "protocolVersion": "1.0",
+  "meta": { "title": "访谈题取值对照问卷", "kind": "general", "language": "zh-CN" },
+  "settings": { "anonymity": "confidential" },
+  "blocks": [
+    {
+      "id": "b_main",
+      "title": "访谈",
+      "items": [
+        {
+          "id": "i_worry", "code": "担忧", "type": "ai.interview", "title": "最让你担心的是什么？",
+          "props": { "goal": "了解具体担忧", "maxFollowUps": 2, "fallback": "plain_text" }
+        },
+        { "id": "i_more", "code": "补充", "type": "short_text", "title": "还想补充什么？", "visibleIf": "{担忧} != \"\"" },
+        { "id": "i_none", "code": "原因", "type": "short_text", "title": "为什么没有写担忧？", "visibleIf": "isEmpty({担忧})" }
+      ]
+    }
+  ],
+  "flow": [
+    { "type": "block", "block": "b_main" },
+    { "type": "end", "ending": "end_done" }
+  ],
+  "endings": [{ "id": "end_done", "title": "感谢参与" }]
+}

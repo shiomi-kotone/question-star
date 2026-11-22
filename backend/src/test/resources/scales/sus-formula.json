@@ -1,0 +1,50 @@
+{
+  "schemaVersion": "1.0",
+  "id": "test-sus-formula",
+  "version": "1",
+  "kind": "instrument",
+  "demo": true,
+  "name": { "zh": "SUS 计分公式测试夹具（不含原题）" },
+  "citation": { "original": "测试数据，只验证计分公式，不包含量表原题。" },
+  "license": { "category": "public_domain", "usage": "embed", "publicRepoAllowed": true, "checkedAt": "2026-11-09" },
+  "audience": { "sensitivity": "neutral", "feedbackAllowed": true },
+  "transcription": { "status": "not_applicable" },
+  "responseScales": [
+    {
+      "id": "five",
+      "options": [
+        { "value": 1, "label": { "zh": "1" } },
+        { "value": 2, "label": { "zh": "2" } },
+        { "value": 3, "label": { "zh": "3" } },
+        { "value": 4, "label": { "zh": "4" } },
+        { "value": 5, "label": { "zh": "5" } }
+      ]
+    }
+  ],
+  "dimensions": [{ "id": "usability", "name": { "zh": "可用性" } }],
+  "items": [
+    { "id": "q1", "text": { "zh": "占位" }, "dimension": "usability", "responseScale": "five" },
+    { "id": "q2", "text": { "zh": "占位" }, "dimension": "usability", "responseScale": "five", "reverse": true },
+    { "id": "q3", "text": { "zh": "占位" }, "dimension": "usability", "responseScale": "five" },
+    { "id": "q4", "text": { "zh": "占位" }, "dimension": "usability", "responseScale": "five", "reverse": true },
+    { "id": "q5", "text": { "zh": "占位" }, "dimension": "usability", "responseScale": "five" },
+    { "id": "q6", "text": { "zh": "占位" }, "dimension": "usability", "responseScale": "five", "reverse": true },
+    { "id": "q7", "text": { "zh": "占位" }, "dimension": "usability", "responseScale": "five" },
+    { "id": "q8", "text": { "zh": "占位" }, "dimension": "usability", "responseScale": "five", "reverse": true },
+    { "id": "q9", "text": { "zh": "占位" }, "dimension": "usability", "responseScale": "five" },
+    { "id": "q10", "text": { "zh": "占位" }, "dimension": "usability", "responseScale": "five", "reverse": true }
+  ],
+  "scoring": {
+    "scores": [
+      {
+        "id": "total",
+        "label": { "zh": "总分" },
+        "source": { "allItems": true },
+        "aggregate": "sum",
+        "missing": { "policy": "require_all" },
+        "transform": { "type": "rescale", "to": [0, 100] },
+        "decimals": 1
+      }
+    ]
+  }
+}

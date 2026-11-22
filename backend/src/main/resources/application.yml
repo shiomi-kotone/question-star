@@ -1,0 +1,62 @@
+server:
+  port: ${SERVER_PORT:8088}
+
+spring:
+  application:
+    name: wenqu
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
+  datasource:
+    url: ${DB_URL:jdbc:mysql://127.0.0.1:3307/wenqu?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+  flyway:
+    locations: classpath:db/migration
+    encoding: UTF-8
+
+mybatis-plus:
+  global-config:
+    banner: false
+  configuration:
+    map-underscore-to-camel-case: true
+
+wenqu:
+  receipt:
+    # 回执码查询、撤回、续答和发码的限流（FIL-14、FIL-15），按来源 IP 计数，只放在内存里
+    rate-limit:
+      max-attempts: 20
+      window: 10m
+      max-keys: 10000
+  public:
+    # 访问密码通过后的通行令牌有效期（DST-07）。签名密钥启动时随机生成，重启后需要重新输入密码。
+    pass-ttl: 2h
+    # AI 访谈追问的签名密钥（base64，至少 16 字节）。留空时用密钥文件：不存在就生成，之后重启沿用，作答中的追问不会失效。
+    # 文件读写失败时退回内存里的随机密钥，重启后作答中已有的追问会对不上，需要重答那道题。
+    interview-key: ""
+    interview-key-file: ${WENQU_INTERVIEW_KEY_FILE:config/interview.key}
+    # 填写端公开接口的限流（SEC-01），按来源 IP 计数，只放在内存里，超限返回 429 RATE_LIMITED。
+    # 按“一个教室共用一个出口 IP”定阈值：几十人同时扫码不被误拦，脚本刷答卷才拦。
+    rate-limit:
+      start:
+        max-attempts: 100
+        window: 10m
+      # 前端停止输入 1.5 秒后暂存一次，一个人每分钟最多几十次。
+      autosave:
+        max-attempts: 600
+        window: 1m
+      submit:
+        max-attempts: 100
+        window: 10m
+      # AI 访谈追问（AI-11），每次都调模型。一个人一道访谈题最多 3 轮，50 人的教室约 150 次，留一倍余量。
+      interview:
+        max-attempts: 300
+        window: 10m
+      # 同一次作答的追问次数上限，防止一个会话反复刷模型。
+      interview-session:
+        max-attempts: 30
+        window: 1h
+      # 访问密码只数失败次数，输对的人不占名额。
+      verify-failures:
+        max-attempts: 10
+        window: 10m
+      max-keys: 10000

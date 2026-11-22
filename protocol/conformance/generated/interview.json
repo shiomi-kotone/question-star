@@ -1,0 +1,86 @@
+{
+  "engine" : 1,
+  "entry" : "block:b_main",
+  "nodes" : {
+    "ending:end_done" : {
+      "kind" : "end",
+      "ending" : "end_done"
+    },
+    "item:i_none" : {
+      "kind" : "item",
+      "item" : "i_none",
+      "next" : "ending:end_done"
+    },
+    "item:i_more" : {
+      "kind" : "item",
+      "item" : "i_more",
+      "next" : "item:i_none"
+    },
+    "item:i_worry" : {
+      "kind" : "item",
+      "item" : "i_worry",
+      "next" : "item:i_more"
+    },
+    "block:b_main" : {
+      "kind" : "block",
+      "block" : "b_main",
+      "next" : "item:i_worry",
+      "skip" : "ending:end_done"
+    }
+  },
+  "symbols" : {
+    "担忧" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_worry"
+    },
+    "补充" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_more"
+    },
+    "原因" : {
+      "kind" : "question",
+      "shape" : "scalar",
+      "item" : "i_none"
+    }
+  },
+  "variables" : [ ],
+  "items" : {
+    "i_worry" : {
+      "code" : "担忧",
+      "block" : "b_main",
+      "answerable" : true,
+      "required" : false
+    },
+    "i_more" : {
+      "code" : "补充",
+      "block" : "b_main",
+      "answerable" : true,
+      "required" : false,
+      "visibleIf" : {
+        "op" : "!=",
+        "args" : [ {
+          "var" : "担忧"
+        }, {
+          "lit" : ""
+        } ]
+      }
+    },
+    "i_none" : {
+      "code" : "原因",
+      "block" : "b_main",
+      "answerable" : true,
+      "required" : false,
+      "visibleIf" : {
+        "op" : "isEmpty",
+        "args" : [ {
+          "var" : "担忧"
+        } ]
+      }
+    }
+  },
+  "blocks" : {
+    "b_main" : { }
+  }
+}

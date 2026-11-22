@@ -1,0 +1,198 @@
+/* 右侧“题目”面板里的题型设置，尺寸照 Editor.dc.html，文字都小于 14px，统一用无衬线。 */
+
+.qs-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-label);
+  line-height: 1.5;
+}
+
+.qs-title {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-label);
+  font-weight: 500;
+}
+
+.qs-field {
+  display: block;
+  min-width: 0;
+}
+
+.qs-field > span {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+
+.qs-field--inline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.qs-field--inline > span {
+  margin: 0;
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+.qs-field--inline .qs-input {
+  width: 4.5rem;
+  height: 28px;
+}
+
+.qs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.qs-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-label);
+}
+
+textarea.qs-input {
+  height: auto;
+  padding: var(--space-2) 10px;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.qs-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  cursor: pointer;
+}
+
+.qs-check input {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.qs-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qs-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.qs-row .qs-input {
+  flex: 1 1 0;
+}
+
+.qs-row__extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-3);
+  margin-top: var(--space-1);
+}
+
+.qs-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.qs-icon svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.qs-icon:hover:not(:disabled) {
+  background: var(--secondary);
+  color: var(--ink);
+}
+
+.qs-icon:disabled {
+  color: var(--line);
+  cursor: not-allowed;
+}
+
+.qs-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.qs-button {
+  flex: 1;
+  height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-label);
+  cursor: pointer;
+}
+
+.qs-button:hover:not(:disabled) {
+  background: var(--secondary);
+}
+
+.qs-button:disabled {
+  color: var(--ink-muted);
+  cursor: not-allowed;
+}
+
+.qs-button--dashed {
+  border: 1px dashed var(--ink-muted);
+}
+
+.qs-button--ink {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-primary);
+}
+
+.qs-button--ink:hover:not(:disabled) {
+  background: var(--ink-soft);
+}
+
+.qs-help {
+  margin: 0;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+}

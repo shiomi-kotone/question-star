@@ -1,0 +1,73 @@
+{
+  "schemaVersion": "1.0",
+  "id": "demo-study-engagement",
+  "version": "1",
+  "kind": "instrument",
+  "demo": true,
+  "name": { "zh": "学习投入演示量表（非真实量表）" },
+  "abbreviation": "DEMO-SE",
+  "description": { "zh": "本项目自拟，只用来演示录入和计分，不能用于实际研究。" },
+  "citation": { "original": "问渠项目自拟的演示数据，没有经过信效度检验。" },
+  "license": {
+    "category": "public_domain",
+    "usage": "embed",
+    "publicRepoAllowed": true,
+    "terms": "演示数据，无使用限制。",
+    "checkedAt": "2026-11-09"
+  },
+  "audience": { "sensitivity": "neutral", "feedbackAllowed": true },
+  "transcription": { "status": "not_applicable" },
+  "responseScales": [
+    {
+      "id": "agree5",
+      "options": [
+        { "value": 1, "label": { "zh": "完全不同意" } },
+        { "value": 2, "label": { "zh": "比较不同意" } },
+        { "value": 3, "label": { "zh": "一般" } },
+        { "value": 4, "label": { "zh": "比较同意" } },
+        { "value": 5, "label": { "zh": "完全同意" } }
+      ]
+    }
+  ],
+  "dimensions": [
+    { "id": "effort", "name": { "zh": "努力程度" } },
+    { "id": "focus", "name": { "zh": "专注程度" } }
+  ],
+  "items": [
+    { "id": "e1", "text": { "zh": "【演示】我愿意为这门课投入额外的时间。" }, "dimension": "effort", "responseScale": "agree5" },
+    { "id": "e2", "text": { "zh": "【演示】遇到难题时，我会坚持解决。" }, "dimension": "effort", "responseScale": "agree5" },
+    { "id": "e3", "text": { "zh": "【演示】我常常只做最低要求的部分。" }, "dimension": "effort", "responseScale": "agree5", "reverse": true },
+    { "id": "f1", "text": { "zh": "【演示】学习时我能长时间集中注意力。" }, "dimension": "focus", "responseScale": "agree5" },
+    { "id": "f2", "text": { "zh": "【演示】我很少在学习时走神。" }, "dimension": "focus", "responseScale": "agree5" },
+    { "id": "f3", "text": { "zh": "【演示】学习时我经常忍不住看手机。" }, "dimension": "focus", "responseScale": "agree5", "reverse": true }
+  ],
+  "scoring": {
+    "scores": [
+      {
+        "id": "effort",
+        "label": { "zh": "努力程度" },
+        "source": { "dimension": "effort" },
+        "aggregate": "mean",
+        "missing": { "policy": "min_answered", "minAnswered": 2 },
+        "transform": { "type": "none" }
+      },
+      {
+        "id": "focus",
+        "label": { "zh": "专注程度" },
+        "source": { "dimension": "focus" },
+        "aggregate": "mean",
+        "missing": { "policy": "min_answered", "minAnswered": 2 },
+        "transform": { "type": "none" }
+      },
+      {
+        "id": "total",
+        "label": { "zh": "总分（0 到 100）" },
+        "source": { "allItems": true },
+        "aggregate": "sum",
+        "missing": { "policy": "require_all" },
+        "transform": { "type": "rescale", "to": [0, 100] },
+        "decimals": 1
+      }
+    ]
+  }
+}

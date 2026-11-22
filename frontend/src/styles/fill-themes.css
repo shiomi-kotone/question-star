@@ -1,0 +1,75 @@
+/*
+ * 填写端配色主题（THM-04）。只换强调色和一处底色（--surface：选中的选项、悬停），其余沿用 tokens.css。
+ * 用法：在填写页的根元素或预览容器上加 data-fill-theme="<id>"，id 见 src/fill/theme.ts 的 FILL_THEMES。
+ * 默认主题“问渠”（wenqu）就是 tokens.css 本身，不需要覆盖。
+ *
+ * --on-primary 不覆盖（墨色按钮也用它）：浅色 #fdfcf8，深色 #13110f。
+ * 对比度按 WCAG 2 相对亮度公式计算，theme.spec.ts 读本文件重新算一遍，低于 4.5:1 测试失败。
+ *
+ *              主按钮字/primary  悬停字/primary-strong  primary 在 --bg 上  primary-strong 在 --surface 上
+ * 问渠 浅色    4.73              5.73                  4.65               5.16
+ * 问渠 深色    7.23              8.62                  6.72               7.25
+ * 湖水 浅色    6.27              8.07                  6.15               7.28
+ * 湖水 深色    8.01              9.85                  7.45               8.08
+ * 青苔 浅色    5.89              7.54                  5.78               6.74
+ * 青苔 深色    8.61              10.45                 8.01               8.61
+ * 暮山 浅色    6.72              8.64                  6.59               7.70
+ * 暮山 深色    7.78              9.89                  7.24               8.25
+ */
+
+[data-fill-theme='lake'] {
+  --surface: #edf1f1;
+  --clay: #5b9cc4;
+  --clay-tint: rgba(91, 156, 196, 0.12);
+  --primary: #2b6485;
+  --primary-strong: #22536f;
+  --ring: #3f86b5;
+}
+
+[data-fill-theme='moss'] {
+  --surface: #eef0e8;
+  --clay: #7d9b5f;
+  --clay-tint: rgba(125, 155, 95, 0.14);
+  --primary: #4d6b38;
+  --primary-strong: #3f5a2d;
+  --ring: #6d8752;
+}
+
+[data-fill-theme='dusk'] {
+  --surface: #f1eef1;
+  --clay: #a585c4;
+  --clay-tint: rgba(165, 133, 196, 0.12);
+  --primary: #6f4a8e;
+  --primary-strong: #5c3c77;
+  --ring: #8f6bb3;
+}
+
+[data-theme='dark'] [data-fill-theme='lake'],
+[data-theme='dark'][data-fill-theme='lake'] {
+  --surface: #212527;
+  --clay: #78afd9;
+  --clay-tint: rgba(120, 175, 217, 0.14);
+  --primary: #78afd9;
+  --primary-strong: #93c1e3;
+  --ring: #78afd9;
+}
+
+[data-theme='dark'] [data-fill-theme='moss'],
+[data-theme='dark'][data-fill-theme='moss'] {
+  --surface: #222520;
+  --clay: #92bb78;
+  --clay-tint: rgba(146, 187, 120, 0.14);
+  --primary: #92bb78;
+  --primary-strong: #a9cb93;
+  --ring: #92bb78;
+}
+
+[data-theme='dark'] [data-fill-theme='dusk'],
+[data-theme='dark'][data-fill-theme='dusk'] {
+  --surface: #252227;
+  --clay: #b99ad8;
+  --clay-tint: rgba(185, 154, 216, 0.14);
+  --primary: #b99ad8;
+  --primary-strong: #cbb2e4;
+  --ring: #b99ad8;
+}
