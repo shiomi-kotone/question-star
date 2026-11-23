@@ -9,12 +9,15 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * 配额（DST-10）：这次作答此刻落进了哪些配额，有没有被已经收满的配额拦下。
  *
  * <ul>
- *   <li>条件求值为 true 才算落进。用到的题还没答时是空值，比较一律为假，所以条件能判断之前不会拦人。</li>
+ *   <li>条件求值为 true 才算落进。只判断“能判断”的配额：调用方给出哪些变量已经定下来（开始作答时只有隐藏字段，
+ *       翻页时是已经答了的题，提交时全部），用到没定下来的变量的配额这次跳过，否则 {@code not ({性别} = "女")}
+ *       这类条件会在还没答性别时就成立。</li>
  *   <li>落进一个启用的、已满的、这次作答还没被放行过的配额：筛掉，报 id 最小的那个。</li>
  *   <li>落进没满的配额：放行并记下来。之后这个配额满了也不再拦这个人，和回收上限一样，
  *       已经在填的人不能白填，所以最终数量可能略超上限。</li>
@@ -44,13 +47,19 @@ public final class QuotaCheck {
         }
     }
 
+    /** 提交时：所有变量都已定下来。 */
     public static Decision decide(List<Quota> quotas, Map<String, Object> scope, Collection<Long> alreadyAdmitted) {
+        return decide(quotas, scope, alreadyAdmitted, name -> true);
+    }
+
+    /** @param settled 变量是否已经定下来；条件用到没定下来的变量时这个配额这次不判断 */
+    public static Decision decide(List<Quota> quotas, Map<String, Object> scope, Collection<Long> alreadyAdmitted, Predicate<String> settled) {
         List<Long> matched = new ArrayList<>();
         Set<Long> admitted = new LinkedHashSet<>(alreadyAdmitted);
         Quota screenedBy = null;
         List<Quota> ordered = quotas.stream().sorted((a, b) -> Long.compare(a.id(), b.id())).toList();
         for (Quota quota : ordered) {
-            if (!matches(quota.tree(), scope)) {
+            if (!variables(quota.tree()).stream().allMatch(settled) || !matches(quota.tree(), scope)) {
                 continue;
             }
             matched.add(quota.id());

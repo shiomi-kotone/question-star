@@ -232,7 +232,10 @@ function canDelete(invitee: Invitee) {
         </dl>
         <p v-if="roster.anonymous" class="note">匿名问卷：名单只记谁填完了，看不到哪一份答卷是谁的，时间只记到天。填写者打开链接时也会看到这句说明。</p>
         <p v-else class="note">每个人的答卷会和名单上的人对应，填写者打开链接时会看到这句说明。</p>
-        <p v-if="roster.inviteFields.length > 0" class="note">名单里的“{{ roster.inviteFields.join('”“') }}”列会带进答卷，分析时可以按它分组。</p>
+        <p v-if="roster.inviteFields.length > 0 && !roster.anonymous" class="note">名单里的“{{ roster.inviteFields.join('”“') }}”列会带进答卷，分析时可以按它分组。</p>
+        <p v-else-if="roster.inviteFields.length > 0" class="note">
+          名单里的“{{ roster.inviteFields.join('”“') }}”列会带进答卷，但匿名问卷只带至少 5 人相同的取值（比如班级），像学号这样一人一个的值不会带进去，免得凭它认出是谁。
+        </p>
 
         <div class="toolbar">
           <button type="button" class="button button--ink" @click="startImport">导入名单</button>

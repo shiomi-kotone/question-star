@@ -22,7 +22,12 @@ public final class ChannelComparison {
     /** @param invited 名单人数，公开链接为 null；opened 名单里打开过链接的人数 */
     public record Input(long id, String name, boolean roster, Long invited, Long opened, List<ResponseOverview.Row> rows) {}
 
-    public record Channel(long id, String name, boolean roster, Long invited, Long opened, ResponseOverview overview, Double responseRate) {}
+    /**
+     * inTest：这个链接进了完成率的卡方检验（有人完成或离开）；testRate 是检验口径的完成率 = 完成 / (完成 + 没完成)，
+     * 不算填写中和配额已满。说“最高、最低”要用这两个字段，否则会和检验用的不是同一批人。
+     */
+    public record Channel(long id, String name, boolean roster, Long invited, Long opened, ResponseOverview overview, Double responseRate,
+                          boolean inTest, Double testRate) {}
 
     public record Test(double chiSquare, int df, double pValue, boolean significant, boolean lowExpected, double cramersV, long n) {}
 
@@ -37,9 +42,11 @@ public final class ChannelComparison {
             long completed = overview.submitted() + overview.flagged();
             // 名单链接的回复率：完成人数 / 名单人数。
             Double responseRate = input.invited() == null || input.invited() == 0 ? null : percent(completed, input.invited());
-            channels.add(new Channel(input.id(), input.name(), input.roster(), input.invited(), input.opened(), overview, responseRate));
             long notCompleted = overview.started() - completed - overview.active() - overview.screened();
-            if (completed + notCompleted > 0) {
+            boolean inTest = completed + notCompleted > 0;
+            channels.add(new Channel(input.id(), input.name(), input.roster(), input.invited(), input.opened(), overview, responseRate,
+                    inTest, inTest ? percent(completed, completed + notCompleted) : null));
+            if (inTest) {
                 table.add(new long[] {completed, notCompleted});
             }
         }

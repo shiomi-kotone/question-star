@@ -191,10 +191,13 @@ final class ExpressionAnalyzer {
         List<String[]> texts = new ArrayList<>();
         texts.add(new String[] {"title", item.title()});
         texts.add(new String[] {"description", item.description()});
-        if (item.props().get("choices") instanceof List<?> choices) {
-            for (Object element : choices) {
-                if (element instanceof Map<?, ?> choice && choice.get("label") instanceof String label) {
-                    texts.add(new String[] {"choices." + choice.get("value"), label});
+        // 选项、矩阵的行和列、多项填空的各个空都是给填写者看的文字，和填写端 pipeItem 处理的字段一致（外审第 19 条）。
+        for (String key : List.of("choices", "rows", "columns")) {
+            if (item.props().get(key) instanceof List<?> options) {
+                for (Object element : options) {
+                    if (element instanceof Map<?, ?> option && option.get("label") instanceof String label) {
+                        texts.add(new String[] {key + "." + option.get("value"), label});
+                    }
                 }
             }
         }

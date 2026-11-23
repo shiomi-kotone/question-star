@@ -50,8 +50,9 @@ public class FillController {
 
     @GetMapping("/f/{code}")
     public PublicForm form(@PathVariable String code, @RequestHeader(value = PASS_HEADER, required = false) String pass,
-                           @RequestParam(value = "invite", required = false) String invite) {
-        return service.form(code, pass, invite);
+                           @RequestParam(value = "invite", required = false) String invite,
+                           @RequestParam(value = "session", required = false) String session) {
+        return service.form(code, pass, invite, session);
     }
 
     /** DST-07：校验访问密码，返回短期通行令牌。按 IP 数失败次数限流，只信 getRemoteAddr。 */

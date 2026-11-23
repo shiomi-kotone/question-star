@@ -40,3 +40,25 @@ describe('答案引用', () => {
     expect(pipeItem(name, byCode, {})).toBe(name)
   })
 })
+
+describe('外审第 19、22 条', () => {
+  const nickname: Item = { id: 'n1', code: '昵称', type: 'short_text', title: '昵称' }
+  const codes = new Map([['昵称', nickname]])
+
+  it('填写者答的双大括号原样保留，模板里的双大括号还原成单个', () => {
+    expect(pipeText('你好，{昵称}。格式：{{示例}}', codes, { 昵称: '{{小王}}' })).toBe('你好，{{小王}}。格式：{示例}')
+  })
+
+  it('矩阵的行和列文字里的引用也会换掉', () => {
+    const matrix: Item = {
+      id: 'm1',
+      code: '评价',
+      type: 'matrix_multiple',
+      title: '评价',
+      props: { rows: [{ value: 'r', label: '同学{昵称}' }], columns: [{ value: 'a', label: '{昵称}同意' }] },
+    }
+    const piped = pipeItem(matrix, codes, { 昵称: '小王' })
+    expect(piped.props?.rows).toEqual([{ value: 'r', label: '同学小王' }])
+    expect(piped.props?.columns).toEqual([{ value: 'a', label: '小王同意' }])
+  })
+})

@@ -61,31 +61,46 @@ export function answerText(item: Item, value: Value | undefined, row?: string): 
   }
 }
 
-/** 把文字里的引用换成答案；{{ }} 还原成字面的大括号。 */
+/** 一次扫完模板：{{ 和 }} 是字面的大括号，{变量名} 是引用。和 PIPE_PATTERN 的规则相同。 */
+const TOKENS = /\{\{|\}\}|\{([\p{L}_][\p{L}\p{N}_]*)(?:\.([\p{L}\p{N}_]+))?\}/gu
+
+/**
+ * 把文字里的引用换成答案；{{ }} 还原成字面的大括号。只扫一遍模板，换进去的答案原样保留，
+ * 填写者答了 {{小王}} 也不会被当成转义（外审第 22 条）。
+ */
 export function pipeText(text: string, byCode: Map<string, Item>, answers: Record<string, Value>): string {
-  if (!text.includes('{')) return text
-  return text
-    .replace(PIPE_PATTERN, (whole, code: string, row?: string) => {
-      const item = byCode.get(code)
-      return item ? answerText(item, answers[code], row) : whole
-    })
-    .replace(/\{\{/g, '{')
-    .replace(/\}\}/g, '}')
+  if (!text.includes('{') && !text.includes('}')) return text
+  return text.replace(TOKENS, (whole, code?: string, row?: string) => {
+    if (whole === '{{') return '{'
+    if (whole === '}}') return '}'
+    const item = code ? byCode.get(code) : undefined
+    return item ? answerText(item, answers[code as string], row) : whole
+  })
 }
 
 export function itemsByCode(definition: SurveyDefinition): Map<string, Item> {
   return new Map(definition.blocks.flatMap((block) => block.items).flatMap((item) => (item.code ? [[item.code, item] as const] : [])))
 }
 
+/** 选项、矩阵的行和列、多项填空的各个空：和编译器 checkPipes 检查的字段一致（外审第 19 条）。 */
+const OPTION_KEYS = ['choices', 'rows', 'columns'] as const
+
 /** 换好引用的题目副本，只在文字里有大括号时复制。 */
 export function pipeItem(item: Item, byCode: Map<string, Item>, answers: Record<string, Value>): Item {
-  const choiceList = item.props?.choices as Choice[] | undefined
-  const touches = [item.title, item.description, ...(choiceList ?? []).map((choice) => choice.label)].some((text) => typeof text === 'string' && text.includes('{'))
-  if (!touches) return item
+  const lists = OPTION_KEYS.flatMap((key) => {
+    const list = item.props?.[key] as Choice[] | undefined
+    return Array.isArray(list) ? [[key, list] as const] : []
+  })
+  const texts = [item.title, item.description, ...lists.flatMap(([, list]) => list.map((option) => option.label))]
+  if (!texts.some((text) => typeof text === 'string' && text.includes('{'))) return item
+  const props = { ...item.props }
+  for (const [key, list] of lists) {
+    props[key] = list.map((option) => ({ ...option, label: pipeText(option.label, byCode, answers) }))
+  }
   return {
     ...item,
     title: pipeText(item.title ?? '', byCode, answers),
     ...(item.description ? { description: pipeText(item.description, byCode, answers) } : {}),
-    ...(choiceList ? { props: { ...item.props, choices: choiceList.map((choice) => ({ ...choice, label: pipeText(choice.label, byCode, answers) })) } } : {}),
+    ...(lists.length ? { props } : {}),
   }
 }

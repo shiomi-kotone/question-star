@@ -73,6 +73,10 @@ export interface ChannelComparison {
     overview: ChannelOverview
     /** 名单链接：完成 / 名单人数的百分数。 */
     responseRate: number | null
+    /** 进了完成率的卡方检验（有人完成或离开）。 */
+    inTest: boolean
+    /** 检验口径的完成率：完成 / (完成 + 没完成)，不算填写中和配额已满。 */
+    testRate: number | null
   }>
   completion: { chiSquare: number; df: number; pValue: number; significant: boolean; lowExpected: boolean; cramersV: number; n: number } | null
   /** 不做检验的原因。 */

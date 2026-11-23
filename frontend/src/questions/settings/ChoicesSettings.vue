@@ -158,7 +158,7 @@ function checked(event: Event): boolean {
     </template>
 
     <label v-if="isRanking" class="qs-check">
-      <input type="checkbox" :checked="item.props?.rankAll !== false" @change="update({ rankAll: checked($event) ? undefined : false })" />
+      <input type="checkbox" :checked="item.props?.rankAll !== false" @change="update(checked($event) ? { rankAll: undefined, minRanked: undefined } : { rankAll: false })" />
       要求排完全部选项
     </label>
     <NumberField
@@ -170,6 +170,9 @@ function checked(event: Event): boolean {
       :model-value="numberProp(item, 'minRanked')"
       @update:model-value="update({ minRanked: $event })"
     />
+    <p v-if="isRanking && item.props?.rankAll === false && (numberProp(item, 'minRanked') ?? 0) > choices.length" class="qs-help" role="alert">
+      至少要排 {{ numberProp(item, 'minRanked') }} 个，但只有 {{ choices.length }} 个选项，填写者永远排不够，发布时会被拦下。
+    </p>
     <label v-if="isSingle" class="qs-check">
       <input type="checkbox" :checked="scoring" @change="updateChoices(withScores(choices, checked($event)))" />
       选项分值

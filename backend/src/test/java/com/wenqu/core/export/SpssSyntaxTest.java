@@ -74,6 +74,8 @@ class SpssSyntaxTest {
         assertThat(SpssSyntax.name("结尾.")).isEqualTo("结尾");
         assertThat(SpssSyntax.name("a b-c")).isEqualTo("a_b_c");
         assertThat(SpssSyntax.name("很".repeat(30)).getBytes(java.nio.charset.StandardCharsets.UTF_8).length).isLessThanOrEqualTo(64);
-        assertThat(SpssSyntax.values("1=大一；2=大二；坏的")).containsExactly(java.util.Map.entry("1", "大一"), java.util.Map.entry("2", "大二"));
+        // 没有等号的一段属于前一个文字：选项文字本身可以带全角分号（外审第 20 条）。
+        assertThat(SpssSyntax.values("1=大一；2=大二；还在读")).containsExactly(java.util.Map.entry("1", "大一"), java.util.Map.entry("2", "大二；还在读"));
+        assertThat(SpssSyntax.values("开头没有等号；1=大一")).containsExactly(java.util.Map.entry("1", "大一"));
     }
 }

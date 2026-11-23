@@ -78,7 +78,19 @@ public final class ResponseTable {
      * 一列。name 是列名（变量名），title 是题干或说明，values 是“值 = 文字”的取值说明，没有时为空串。
      * 三者一起构成 Excel 的“变量说明”工作表。
      */
-    public record Column(String name, String title, String values) {}
+    /**
+     * values 是给人看的列说明（“值=文字；值=文字”）；labels 是结构化的取值标签，SPSS 语法用它（RPT-02），
+     * 选项文字里有全角分号也不会被切开。没有取值标签的列 labels 为空。
+     */
+    public record Column(String name, String title, String values, Map<String, String> labels) {
+        public Column(String name, String title, String values) {
+            this(name, title, values, Map.of());
+        }
+
+        public Column {
+            labels = labels == null ? Map.of() : java.util.Collections.unmodifiableMap(new LinkedHashMap<>(labels));
+        }
+    }
 
     public record Table(List<Column> columns, List<List<Object>> rows) {}
 
@@ -133,7 +145,8 @@ public final class ResponseTable {
             specs.add(new Spec(new Column("版本", "这份答卷填写时的发布版本；合并导出的版本之间没有破坏性改动，旧版本没有的题为空", ""),
                     (response, labels) -> response.version()));
         }
-        specs.add(new Spec(new Column("状态", "答卷状态", "submitted=已提交；flagged=可疑；invalid=无效；in_progress=进行中"),
+        specs.add(new Spec(new Column("状态", "答卷状态", "submitted=已提交；flagged=可疑；invalid=无效；in_progress=进行中",
+                labels("submitted", "已提交", "flagged", "可疑", "invalid", "无效", "in_progress", "进行中")),
                 (response, labels) -> labels ? STATE_LABELS.getOrDefault(response.state(), response.state()) : response.state()));
         specs.add(new Spec(new Column("开始时间", "开始填写的时间", ""), (response, labels) -> response.startedAt()));
         specs.add(new Spec(new Column("提交时间", "提交的时间，没有提交时为空", ""), (response, labels) -> response.submittedAt()));
@@ -154,7 +167,7 @@ public final class ResponseTable {
         collectFlow(survey.flow(), names, titles, armLabels);
         for (String name : names) {
             Map<String, String> arms = armLabels.getOrDefault(name, Map.of());
-            specs.add(new Spec(new Column(name, titles.get(name), describe(arms)), (response, labels) -> {
+            specs.add(new Spec(new Column(name, titles.get(name), describe(arms), arms), (response, labels) -> {
                 Object value = response.computed().get(name);
                 if (labels && value != null && arms.containsKey(String.valueOf(value))) {
                     return arms.get(String.valueOf(value));
@@ -207,7 +220,7 @@ public final class ResponseTable {
                 Map<String, String> columns = options(item.props().get("columns"));
                 for (Map.Entry<String, String> row : options(item.props().get("rows")).entrySet()) {
                     String rowValue = row.getKey();
-                    specs.add(new Spec(new Column(code + "." + rowValue, item.title() + " - " + row.getValue(), describe(columns)), (response, labels) -> {
+                    specs.add(new Spec(new Column(code + "." + rowValue, item.title() + " - " + row.getValue(), describe(columns), columns), (response, labels) -> {
                         if (!(response.answers().get(code) instanceof Map<?, ?> cells) || cells.get(rowValue) == null) {
                             return null;
                         }
@@ -221,7 +234,7 @@ public final class ResponseTable {
                 Map<String, String> columns = options(item.props().get("columns"));
                 for (Map.Entry<String, String> row : options(item.props().get("rows")).entrySet()) {
                     String rowValue = row.getKey();
-                    specs.add(new Spec(new Column(code + "." + rowValue, item.title() + " - " + row.getValue(), describe(columns)), (response, labels) -> {
+                    specs.add(new Spec(new Column(code + "." + rowValue, item.title() + " - " + row.getValue(), describe(columns), columns), (response, labels) -> {
                         if (!(response.answers().get(code) instanceof Map<?, ?> cells) || !(cells.get(rowValue) instanceof Collection<?> picked) || picked.isEmpty()) {
                             return null;
                         }
@@ -256,7 +269,7 @@ public final class ResponseTable {
             }
             case "multiple_choice" -> {
                 Map<String, String> choices = options(item.props().get("choices"));
-                specs.add(new Spec(new Column(code, item.title(), describe(choices)), (response, labels) -> {
+                specs.add(new Spec(new Column(code, item.title(), describe(choices), choices), (response, labels) -> {
                     if (!(response.answers().get(code) instanceof Collection<?> selected)) {
                         return null;
                     }
@@ -271,7 +284,7 @@ public final class ResponseTable {
             }
             case "single_choice", "dropdown" -> {
                 Map<String, String> choices = options(item.props().get("choices"));
-                specs.add(new Spec(new Column(code, item.title(), describe(choices)), (response, labels) -> {
+                specs.add(new Spec(new Column(code, item.title(), describe(choices), choices), (response, labels) -> {
                     Object value = optionValue(response.answers().get(code));
                     if (value == null) {
                         return null;
@@ -284,7 +297,7 @@ public final class ResponseTable {
                 boolean consent = "consent".equals(item.type());
                 String yes = text(item, consent ? "agreeLabel" : "yesLabel", consent ? "同意" : "是");
                 String no = text(item, consent ? "declineLabel" : "noLabel", consent ? "不同意" : "否");
-                specs.add(new Spec(new Column(code, item.title(), "true=" + yes + "；false=" + no), (response, labels) -> {
+                specs.add(new Spec(new Column(code, item.title(), "true=" + yes + "；false=" + no, labels("true", yes, "false", no)), (response, labels) -> {
                     Object value = response.answers().get(code);
                     if (!(value instanceof Boolean flag)) {
                         return scalar(value);
@@ -406,6 +419,14 @@ public final class ResponseTable {
             }
         }
         return options;
+    }
+
+    private static Map<String, String> labels(String... pairs) {
+        Map<String, String> labels = new LinkedHashMap<>();
+        for (int i = 0; i + 1 < pairs.length; i += 2) {
+            labels.put(pairs[i], pairs[i + 1]);
+        }
+        return labels;
     }
 
     private static String describe(Map<String, String> options) {

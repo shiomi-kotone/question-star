@@ -1,5 +1,10 @@
 package com.wenqu.core.compiler;
 
+import com.wenqu.core.expr.Expr;
+import com.wenqu.core.expr.ExprParser;
+import com.wenqu.core.expr.ExprSyntaxException;
+import com.wenqu.core.expr.ExprType;
+import com.wenqu.core.expr.TypeChecker;
 import com.wenqu.core.survey.SurveyDefinition;
 import java.util.ArrayList;
 import java.util.List;
@@ -38,6 +43,30 @@ public final class SurveyCompiler {
                     variable.label() == null || variable.label().isBlank() ? variable.name() : variable.label(), bounds.full().min(), bounds.full().max())));
         }
         return List.copyOf(ranges);
+    }
+
+    /**
+     * 在一份问卷的变量表上检查一个外部条件（配额 DST-10 用）：语法、变量是否存在、类型是否对得上，结果要是真假值。
+     * 和问卷里的显示条件用同一套类型规则。返回问题的说明，空列表表示可以用。
+     */
+    public static List<String> checkCondition(SurveyDefinition survey, CompileOptions options, String source) {
+        Expr expression;
+        try {
+            expression = ExprParser.parse(source);
+        } catch (ExprSyntaxException e) {
+            return List.of(e.getMessage());
+        }
+        CompileContext context = new CompileContext(survey, options);
+        new StructureChecker(context).run();
+        new ExpressionAnalyzer(context).run();
+        TypeChecker.Result result = TypeChecker.check(expression, context);
+        if (!result.problems().isEmpty()) {
+            return result.problems().stream().map(TypeChecker.Problem::message).toList();
+        }
+        if (!result.type().accepts(ExprType.Kind.BOOLEAN)) {
+            return List.of("条件的结果要是“是”或“否”，现在的结果是" + result.type().label() + "，比如写成 {性别} = \"女\"");
+        }
+        return List.of();
     }
 
     public Result compile(SurveyDefinition survey, CompileOptions options) {

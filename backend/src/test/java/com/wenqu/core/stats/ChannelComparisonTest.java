@@ -56,6 +56,23 @@ class ChannelComparisonTest {
         // 名单链接的回复率 = 完成 / 名单人数 = 10 / 50。
         assertThat(result.channels().get(2).responseRate()).isEqualTo(20.0);
         assertThat(result.channels().get(0).responseRate()).isNull();
+        // 检验口径：30/40、20/40、10/20（名单链接的 3 人还在填，不算）。
+        assertThat(result.channels()).extracting(ChannelComparison.Channel::testRate).containsExactly(75.0, 50.0, 50.0);
+        assertThat(result.channels()).allMatch(ChannelComparison.Channel::inTest);
+    }
+
+    @Test
+    void testRateIgnoresScreenedAndChannelsWithoutTestableCases() {
+        // 外审第 17 条：甲 40 完成、60 筛掉；乙 20 完成、20 离开；丙 100 筛掉。检验只有甲乙：[[40,0],[20,20]]。
+        Result result = ChannelComparison.compare(List.of(
+                new Input(1, "甲", false, null, null, rows(40, 0, 0, 60)),
+                new Input(2, "乙", false, null, null, rows(20, 20, 0, 0)),
+                new Input(3, "丙", false, null, null, rows(0, 0, 0, 100))), NOW);
+        assertThat(result.channels()).extracting(ChannelComparison.Channel::inTest).containsExactly(true, true, false);
+        assertThat(result.channels()).extracting(ChannelComparison.Channel::testRate).containsExactly(100.0, 50.0, null);
+        // χ² = N(ad − bc)² / (行列合计之积) = 80 × (40×20 − 0×20)² / (40 × 40 × 60 × 20) = 26.67
+        assertThat(result.completion().chiSquare()).isEqualTo(26.67);
+        assertThat(result.completion().n()).isEqualTo(80);
     }
 
     @Test

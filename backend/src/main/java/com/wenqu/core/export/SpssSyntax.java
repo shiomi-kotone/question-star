@@ -37,10 +37,14 @@ public final class SpssSyntax {
 
     public static Result write(ResponseTable.Table table, String dataFile, String title) {
         List<ResponseTable.Column> columns = table.columns();
+        // 按列的位置记变量名：题目的变量名可能和系统列同名（比如“状态”），按列名记会把两列合成一个（外审第 18 条）。
+        List<String> variables = new ArrayList<>();
         Map<String, String> names = new LinkedHashMap<>();
         Set<String> taken = new HashSet<>();
         for (ResponseTable.Column column : columns) {
-            names.put(column.name(), unique(name(column.name()), taken));
+            String variable = unique(name(column.name()), taken);
+            variables.add(variable);
+            names.putIfAbsent(column.name(), variable);
         }
         StringBuilder out = new StringBuilder();
         out.append("* Encoding: UTF-8.\n");
@@ -72,19 +76,20 @@ public final class SpssSyntax {
             boolean asNumber = isNumber && seen;
             numeric.add(asNumber);
             String format = asNumber ? "F" + Math.max(8, 8 + decimals) + "." + decimals : "A" + Math.min(32767, width);
-            out.append("    ").append(names.get(columns.get(c).name())).append(' ').append(format).append('\n');
+            out.append("    ").append(variables.get(c)).append(' ').append(format).append('\n');
         }
         out.append("CACHE.\nEXECUTE.\n");
         out.append("VARIABLE LABELS\n");
         for (int c = 0; c < columns.size(); c++) {
             ResponseTable.Column column = columns.get(c);
             String label = column.title() == null || column.title().isBlank() ? column.name() : column.title();
-            out.append(c == 0 ? "  " : "  /").append(names.get(column.name())).append(" '").append(quote(truncate(label, MAX_VARIABLE_LABEL))).append("'\n");
+            out.append(c == 0 ? "  " : "  /").append(variables.get(c)).append(" '").append(quote(truncate(label, MAX_VARIABLE_LABEL))).append("'\n");
         }
         out.append(".\n");
         List<String> valueLabels = new ArrayList<>();
         for (int c = 0; c < columns.size(); c++) {
-            Map<String, String> labels = values(columns.get(c).values());
+            // 优先用结构化的取值标签；只有说明文字的列才去解析“值=文字；值=文字”。
+            Map<String, String> labels = columns.get(c).labels().isEmpty() ? values(columns.get(c).values()) : columns.get(c).labels();
             StringBuilder line = new StringBuilder();
             for (Map.Entry<String, String> entry : labels.entrySet()) {
                 String key;
@@ -100,7 +105,7 @@ public final class SpssSyntax {
                 line.append(' ').append(key).append(" '").append(quote(truncate(entry.getValue(), MAX_VALUE_LABEL))).append('\'');
             }
             if (!line.isEmpty()) {
-                valueLabels.add(names.get(columns.get(c).name()) + line);
+                valueLabels.add(variables.get(c) + line);
             }
         }
         if (!valueLabels.isEmpty()) {
@@ -114,16 +119,20 @@ public final class SpssSyntax {
         return new Result(out.toString(), names);
     }
 
-    /** 列说明里的“值=文字；值=文字”。 */
+    /** 列说明里的“值=文字；值=文字”。没有等号的一段属于前一个文字（文字本身带全角分号，如“满意；但偏贵”）。 */
     static Map<String, String> values(String description) {
         Map<String, String> labels = new LinkedHashMap<>();
         if (description == null || description.isBlank()) {
             return labels;
         }
+        String lastKey = null;
         for (String part : description.split("；")) {
             int equals = part.indexOf('=');
             if (equals > 0 && equals < part.length() - 1) {
-                labels.put(part.substring(0, equals).strip(), part.substring(equals + 1).strip());
+                lastKey = part.substring(0, equals).strip();
+                labels.put(lastKey, part.substring(equals + 1).strip());
+            } else if (lastKey != null) {
+                labels.put(lastKey, labels.get(lastKey) + "；" + part.strip());
             }
         }
         return labels;

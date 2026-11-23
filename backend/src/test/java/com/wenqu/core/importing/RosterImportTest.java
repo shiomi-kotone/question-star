@@ -30,7 +30,8 @@ class RosterImportTest {
         Result result = RosterImport.parseText("姓名，手机，备注\n张三,13800000000,\"喜欢\"\"问渠\"\"，也喜欢 SPSS\"\n李四，，");
         assertThat(result.ok()).isTrue();
         assertThat(result.contactHeader()).isEqualTo("手机");
-        assertThat(result.rows().get(0).attributes()).isEqualTo(Map.of("备注", "喜欢\"问渠\",也喜欢 SPSS"));
+        // 引号里的中文逗号原样保留，引号外的中文逗号是分隔符。
+        assertThat(result.rows().get(0).attributes()).isEqualTo(Map.of("备注", "喜欢\"问渠\"，也喜欢 SPSS"));
         assertThat(result.rows().get(1).label()).isEqualTo("李四");
     }
 

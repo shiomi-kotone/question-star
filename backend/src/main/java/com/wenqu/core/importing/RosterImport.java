@@ -55,7 +55,8 @@ public final class RosterImport {
                 // 看表头：有制表符就是从表格复制的，否则按逗号（中文逗号也算）。
                 delimiter = line.indexOf('\t') >= 0 ? '\t' : ',';
             }
-            rows.add(delimiter == '\t' ? List.of(line.split("\t", -1)) : csv(line.replace('，', ',')));
+            // 中文逗号只在引号外当分隔符，引号里的原样保留（外审第 21 条）。
+            rows.add(delimiter == '\t' ? List.of(line.split("\t", -1)) : csv(line));
             lines.add(i + 1);
         }
         return fromRows(rows, lines);
@@ -165,7 +166,7 @@ public final class RosterImport {
         return cells.get(column).strip();
     }
 
-    /** 逗号分隔的一行，支持双引号包起来的格子，格子里的两个双引号表示一个。 */
+    /** 逗号（半角或全角）分隔的一行，支持双引号包起来的格子，格子里的两个双引号表示一个，引号里的逗号原样保留。 */
     static List<String> csv(String line) {
         List<String> cells = new ArrayList<>();
         StringBuilder current = new StringBuilder();
@@ -184,7 +185,7 @@ public final class RosterImport {
             } else if (c == '"' && current.toString().isBlank()) {
                 current.setLength(0);
                 quoted = true;
-            } else if (c == ',') {
+            } else if (c == ',' || c == '，') {
                 cells.add(current.toString());
                 current.setLength(0);
             } else {

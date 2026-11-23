@@ -51,7 +51,9 @@ const code = String(route.params.code)
 const invite = typeof route.params.invite === 'string' && route.params.invite ? route.params.invite : null
 /** 嵌入别的网页时（DST-15）去掉外边距，并把高度告诉外层页面。 */
 const embedded = route.query.embed === '1'
-const tokenKey = invite ? `wenqu.fill.${code}.${invite}` : `wenqu.fill.${code}`
+/** 本机保存会话和回执码的键：个人链接按个人码分开，同一台设备上两个人的会话和回执码互不覆盖（外审第 4 条）。 */
+const storeKey = invite ? `${code}.${invite}` : code
+const tokenKey = `wenqu.fill.${storeKey}`
 
 const phase = ref<Phase>('loading')
 const form = shallowRef<PublicForm | null>(null)
@@ -194,7 +196,8 @@ function forgetToken() {
 
 async function open() {
   try {
-    form.value = await getForm(code, pass.value, invite)
+    // 带上本机已有的会话：续答（包括凭回执码换设备）按“已经在填的人”的规则判断，不会被个人码、上限、密码挡住。
+    form.value = await getForm(code, pass.value, invite, savedToken())
     if (form.value.status === 'password_required') {
       // 带着的令牌失效了（过期、作者改了密码、服务重启），重新输入。
       if (pass.value) forgetPass(code)
@@ -258,7 +261,7 @@ async function startFilling() {
     if (session.sessionId !== token) rememberToken(session.sessionId)
     if (session.state !== 'in_progress') {
       forgetToken()
-      forgetReceipt(code)
+      forgetReceipt(storeKey)
       resuming.value = false
       return startFilling()
     }
@@ -266,7 +269,8 @@ async function startFilling() {
     startHumanCheck(session.sessionId)
     const created = createRunner(definition, compiled, {
       assignments: session.assignments,
-      hidden: hidden.value,
+      // 用服务端定下的隐藏字段走流程（名单列、链接名称都在里面），和提交时服务端重放的一致（外审第 1 条）。
+      hidden: session.hidden ?? hidden.value,
       seed: session.sessionId,
       initialAnswers: session.answers,
       // 随机分组走到时才由服务端分配（LOG-15）。
@@ -346,10 +350,10 @@ async function submit() {
     }
     ending.value = form.value.definition.endings.find((candidate) => candidate.id === result.ending) ?? null
     // 新发的码优先；作答中已经领过码的，用本机保存的那个。显示一次后不再留在本机。
-    doneReceipt.value = result.receipt ?? (result.receiptIssued ? (loadReceipt(code) ?? '') : '')
+    doneReceipt.value = result.receipt ?? (result.receiptIssued ? (loadReceipt(storeKey) ?? '') : '')
     doneResult.value = result.result ?? null
     doneEcho.value = result.echo ?? null
-    forgetReceipt(code)
+    forgetReceipt(storeKey)
     forgetToken()
     phase.value = 'done'
     window.scrollTo({ top: 0 })
@@ -370,7 +374,7 @@ function screenOut() {
   if (saveTimer !== null) clearTimeout(saveTimer)
   saveTimer = null
   forgetToken()
-  forgetReceipt(code)
+  forgetReceipt(storeKey)
   closedOverride.value = QUOTA_FULL_MESSAGE
   phase.value = 'closed'
   window.scrollTo({ top: 0 })
@@ -401,7 +405,7 @@ async function handoff() {
     }
     const { code: receipt } = await issueReceipt(sessionId.value)
     handoffCode.value = receipt
-    saveReceipt(code, receipt)
+    saveReceipt(storeKey, receipt)
   } catch (cause) {
     handoffCode.value = ''
     handoffError.value = (cause as ApiError).message

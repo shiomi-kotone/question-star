@@ -38,6 +38,8 @@ public class QuotaService {
     static final int CONDITION_LIMIT = 1000;
     static final int LIMIT_MAX = 1_000_000;
     private static final String COUNTED = "r.state IN ('submitted', 'flagged') AND r.is_test = FALSE";
+    /** 重算成员时也算作废的答卷：作废可以恢复，恢复后要直接计入；计数时仍按 COUNTED 过滤。 */
+    private static final String MEMBERS = "r.state IN ('submitted', 'flagged', 'invalid') AND r.is_test = FALSE";
 
     private final JdbcTemplate jdbc;
     private final SurveyAccess access;
@@ -110,6 +112,7 @@ public class QuotaService {
             if (!condition.equals(row.get("condition_text"))) {
                 jdbc.update("UPDATE survey_quota SET condition_text = ? WHERE id = ?", condition, quotaId);
                 recount(surveyId, quotaId, condition);
+                revokeAdmissions(surveyId, quotaId);
             }
         }
         return views(surveyId, quotaId).get(0);
@@ -176,13 +179,30 @@ public class QuotaService {
         }
     }
 
-    /** 按条件把这份问卷的全部已收答卷重新算一遍（各用自己版本的编译产物取值）。 */
+    /**
+     * 改了条件：作答中的人按旧条件拿到的放行资格作废，按新条件重新判断（DST-10）。
+     * 否则改成另一类人以后，旧放行会让这类人在满额后照样交上来。
+     */
+    private void revokeAdmissions(long surveyId, long quotaId) {
+        List<Object[]> updates = new ArrayList<>();
+        jdbc.query("SELECT id, quota_admitted FROM response WHERE survey_id = ? AND state = 'in_progress' AND quota_admitted IS NOT NULL"
+                + " AND JSON_CONTAINS(quota_admitted, CAST(? AS JSON))", rs -> {
+            List<Object> kept = json.list(rs.getString("quota_admitted")).stream()
+                    .filter(id -> ((Number) id).longValue() != quotaId).toList();
+            updates.add(new Object[] {kept.isEmpty() ? null : json.write(kept), rs.getLong("id")});
+        }, surveyId, String.valueOf(quotaId));
+        if (!updates.isEmpty()) {
+            jdbc.batchUpdate("UPDATE response SET quota_admitted = ? WHERE id = ?", updates);
+        }
+    }
+
+    /** 按条件把这份问卷的全部已收答卷（包括作废的，见 MEMBERS）重新算一遍，各用自己版本的编译产物取值。 */
     private void recount(long surveyId, long quotaId, String condition) {
         Map<String, Object> tree = QuotaCheck.parse(condition);
         jdbc.update("DELETE FROM quota_member WHERE quota_id = ?", quotaId);
         Map<Long, Map<String, Object>> compiledByVersion = new HashMap<>();
         List<Object[]> members = new ArrayList<>();
-        jdbc.query("SELECT r.id, r.version_id, r.answers, r.computed, r.hidden_fields FROM response r WHERE r.survey_id = ? AND " + COUNTED, rs -> {
+        jdbc.query("SELECT r.id, r.version_id, r.answers, r.computed, r.hidden_fields FROM response r WHERE r.survey_id = ? AND " + MEMBERS, rs -> {
             long versionId = rs.getLong("version_id");
             Map<String, Object> compiled = compiledByVersion.computeIfAbsent(versionId, id -> json.map(versions.selectById(id).getCompiled()));
             Map<String, Object> scope = ResponseScope.of(compiled, json.map(rs.getString("answers")), json.map(rs.getString("computed")),
@@ -230,11 +250,12 @@ public class QuotaService {
         if (!unknown.isEmpty()) {
             throw unprocessable("QUOTA_CONDITION_INVALID", "当前发布的版本里没有 " + String.join("、", unknown.stream().map(name -> "{" + name + "}").toList()));
         }
-        // 变量已经核对过存在，这里只查函数名、参数个数和运算是否成立。
-        List<com.wenqu.core.expr.TypeChecker.Problem> problems = com.wenqu.core.expr.TypeChecker.check(expression,
-                (variable, found) -> com.wenqu.core.expr.ExprType.ANY).problems();
+        // 和问卷里的显示条件用同一套类型规则：函数和参数、两边类型对得上、结果是真假值。
+        // 写成 {性别} 或 {性别} = 2 的配额永远不会落进人，等于没设，所以拒绝。
+        List<String> problems = com.wenqu.core.compiler.SurveyCompiler.checkCondition(
+                com.wenqu.core.survey.SurveyReader.read(json.map(version.getDefinition())), com.wenqu.core.compiler.CompileOptions.defaults(), text);
         if (!problems.isEmpty()) {
-            throw unprocessable("QUOTA_CONDITION_INVALID", "条件写得不对：" + problems.get(0).message());
+            throw unprocessable("QUOTA_CONDITION_INVALID", "条件写得不对：" + problems.get(0));
         }
         return text;
     }

@@ -18,6 +18,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -40,6 +41,8 @@ public class RosterService {
 
     public static final String ROSTER = "roster";
     static final int MAX_INVITEES = 5000;
+    /** 匿名问卷只把名单里至少这么多人共有的取值带进答卷（DST-11）。 */
+    public static final int MIN_GROUP = 5;
     static final int MAX_TEXT = 400_000;
     private static final String CODE_ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789";
     private static final int CODE_LENGTH = 10;
@@ -112,21 +115,29 @@ public class RosterService {
                     .map(problem -> Map.<String, Object>of("line", problem.line(), "message", problem.message())).toList();
             throw new BusinessException(HttpStatus.UNPROCESSABLE_ENTITY, "IMPORT_INVALID", "名单有 " + details.size() + " 处要改，没有导入", details);
         }
-        // 锁住投放行，并发导入排队。
+        // 锁住投放行，并发导入排队；锁到以后用加锁读取拿最新的名单，普通读取在可重复读下可能还是排队前的样子。
         jdbc.queryForObject("SELECT id FROM distribution WHERE id = ? FOR UPDATE", Long.class, owned.row().getId());
-        Set<String> existing = new HashSet<>(jdbc.queryForList("SELECT label FROM invitee WHERE distribution_id = ?", String.class, owned.row().getId()));
+        Set<String> existing = new HashSet<>(jdbc.queryForList("SELECT label FROM invitee WHERE distribution_id = ? FOR SHARE", String.class,
+                owned.row().getId()));
         List<RosterImport.Row> fresh = parsed.rows().stream().filter(row -> !existing.contains(row.label())).toList();
-        List<String> skipped = parsed.rows().stream().map(RosterImport.Row::label).filter(existing::contains).toList();
+        List<String> skipped = new ArrayList<>(parsed.rows().stream().map(RosterImport.Row::label).filter(existing::contains).toList());
         if (existing.size() + fresh.size() > MAX_INVITEES) {
             throw unprocessable("ROSTER_TOO_LARGE", "一个名单链接最多 " + MAX_INVITEES + " 人，现在有 " + existing.size() + " 人");
         }
+        int added = 0;
         for (RosterImport.Row row : fresh) {
-            jdbc.update("INSERT INTO invitee (distribution_id, label, contact, attributes, code) VALUES (?, ?, ?, ?, ?)",
-                    owned.row().getId(), row.label(), row.contact(), row.attributes().isEmpty() ? null : json.write(row.attributes()), unusedCode());
+            try {
+                jdbc.update("INSERT INTO invitee (distribution_id, label, contact, attributes, code) VALUES (?, ?, ?, ?, ?)",
+                        owned.row().getId(), row.label(), row.contact(), row.attributes().isEmpty() ? null : json.write(row.attributes()), unusedCode());
+                added++;
+            } catch (org.springframework.dao.DuplicateKeyException e) {
+                // 数据库比较名字时不分大小写和全半角（utf8mb4_0900_ai_ci），StudentA 和 studenta 算同一个人，按已在名单里跳过。
+                skipped.add(row.label());
+            }
         }
         List<String> inviteFields = inviteFields(owned.version());
         List<String> unused = parsed.attributes().stream().filter(name -> !inviteFields.contains(name)).toList();
-        return new ImportResult(fresh.size(), skipped, unused, view(owned));
+        return new ImportResult(added, skipped, unused, view(owned));
     }
 
     /** 记一次提醒。已经填完和停用的人跳过。 */
@@ -143,10 +154,13 @@ public class RosterService {
         return view(owned);
     }
 
-    /** 停用：个人链接立刻不能用；已经填完的人仍算完成。再次调用 restore 恢复。 */
+    /** 停用：个人链接立刻不能用。已经填完的人不用停用（停用了也仍算完成，只会让回复率的分母对不上）。再次调用 restore 恢复。 */
     @Transactional
     public InviteeView setRevoked(Long inviteeId, boolean revoked) {
         Invitee invitee = ownedInvitee(inviteeId);
+        if (revoked && invitee.finishedAt() != null) {
+            throw new BusinessException(HttpStatus.CONFLICT, "INVITE_FINISHED", "这个人已经填完了，不用停用");
+        }
         jdbc.update("UPDATE invitee SET revoked_at = " + (revoked ? "COALESCE(revoked_at, NOW(3))" : "NULL") + " WHERE id = ?", invitee.id());
         return view(find(inviteeId), anonymous(owned(invitee.distributionId()).version()));
     }
@@ -213,15 +227,41 @@ public class RosterService {
         return tokens.isEmpty() ? null : tokens.get(0);
     }
 
-    /** 渠道分析（DST-16）：每个名单链接的人数和打开过的人数。 */
+    /**
+     * 渠道分析（DST-16）：每个名单链接的人数和打开过的人数。不算停用的人，但已经填完的人一直算（填完后再停用也算），
+     * 和回复率分子（完成的答卷）同一口径，回复率不会超过 100%。
+     */
     public Map<Long, long[]> counts(Long surveyId) {
         Map<Long, long[]> counts = new LinkedHashMap<>();
         jdbc.query("SELECT i.distribution_id, COUNT(*) AS total, SUM(CASE WHEN i.opened_at IS NOT NULL THEN 1 ELSE 0 END) AS opened"
-                        + " FROM invitee i JOIN distribution d ON d.id = i.distribution_id WHERE d.survey_id = ? AND i.revoked_at IS NULL GROUP BY i.distribution_id",
+                        + " FROM invitee i JOIN distribution d ON d.id = i.distribution_id"
+                        + " WHERE d.survey_id = ? AND (i.revoked_at IS NULL OR i.finished_at IS NOT NULL) GROUP BY i.distribution_id",
                 rs -> {
                     counts.put(rs.getLong("distribution_id"), new long[] {rs.getLong("total"), rs.getLong("opened")});
                 }, surveyId);
         return counts;
+    }
+
+    /**
+     * 匿名问卷带进答卷的名单列（DST-11）：只留名单里至少 minGroup 人共有的取值（不算停用的人）。
+     * 像学号这样一人一个的值留在名单上，不进答卷，免得凭它把答卷对回名单。
+     */
+    public Map<String, Object> sharedAttributes(Invitee invitee, int minGroup) {
+        if (invitee.attributes().isEmpty()) {
+            return Map.of();
+        }
+        Map<String, Map<Object, Integer>> counts = new HashMap<>();
+        jdbc.query("SELECT attributes FROM invitee WHERE distribution_id = ? AND revoked_at IS NULL AND attributes IS NOT NULL", rs -> {
+            json.map(rs.getString("attributes")).forEach((name, value) ->
+                    counts.computeIfAbsent(name, key -> new HashMap<>()).merge(value, 1, Integer::sum));
+        }, invitee.distributionId());
+        Map<String, Object> kept = new LinkedHashMap<>();
+        invitee.attributes().forEach((name, value) -> {
+            if (counts.getOrDefault(name, Map.of()).getOrDefault(value, 0) >= minGroup) {
+                kept.put(name, value);
+            }
+        });
+        return kept;
     }
 
     public boolean anonymous(VersionRow version) {

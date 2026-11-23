@@ -62,6 +62,8 @@ export interface FillSession {
   assignments: Record<string, Value>
   answers: Record<string, Value>
   state: string
+  /** 服务端定下的隐藏字段（链接参数、名单列、链接名称），填写端按它走流程。 */
+  hidden?: Record<string, Value>
 }
 
 export interface SubmitResult {
@@ -160,8 +162,12 @@ function passHeaders(pass?: string | null) {
 }
 
 /** 设了密码的链接，没带有效令牌时只返回标题，status 为 password_required。 */
-export async function getForm(code: string, pass?: string | null, invite?: string | null) {
-  return (await http.get<PublicForm>(`/public/f/${code}`, { headers: passHeaders(pass), params: invite ? { invite } : undefined })).data
+/** session 是本机已有的会话：还在作答中时按续答的规则判断，不再看上限、个人码和密码。 */
+export async function getForm(code: string, pass?: string | null, invite?: string | null, session?: string | null) {
+  const params: Record<string, string> = {}
+  if (invite) params.invite = invite
+  if (session) params.session = session
+  return (await http.get<PublicForm>(`/public/f/${code}`, { headers: passHeaders(pass), params })).data
 }
 
 /** DST-07：密码正确时返回短期通行令牌；错误时是 401 PASSWORD_WRONG，错太多次是 429 RATE_LIMITED。 */

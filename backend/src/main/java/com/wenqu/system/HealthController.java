@@ -51,11 +51,19 @@ public class HealthController {
             database.put("status", "DOWN");
             up = false;
         }
-        tree.put("status", up ? "UP" : "DEGRADED");
+        // 数据库是主流程的前提，连不上就是 DOWN（和文档一致，外审第 23 条）。
+        tree.put("status", up ? "UP" : "DOWN");
         tree.put("database", database);
         AiService.Status status = ai.status();
         tree.put("ai", Map.of("enabled", status.enabled(), "configured", status.available()));
-        tree.put("scales", Map.of("loaded", scales.list().size()));
+        Map<String, Object> scaleStatus = new LinkedHashMap<>();
+        try {
+            scaleStatus.put("loaded", scales.list().size());
+        } catch (RuntimeException e) {
+            // 量表库要读数据库，数据库连不上时不让整个健康检查变成 500。
+            scaleStatus.put("loaded", null);
+        }
+        tree.put("scales", scaleStatus);
         tree.put("statistics", Map.of("status", "UP", "mode", "in-process"));
         tree.put("uptimeSeconds", Duration.ofMillis(ManagementFactory.getRuntimeMXBean().getUptime()).toSeconds());
         return tree;

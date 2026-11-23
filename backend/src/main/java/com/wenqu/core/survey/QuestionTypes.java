@@ -764,8 +764,19 @@ public final class QuestionTypes {
         public List<String> checkProps(Map<String, Object> props) {
             List<String> problems = new ArrayList<>();
             checkOptions(props, "choices", "选项", problems);
-            if (options(props, "choices").size() == 1) {
+            int count = options(props, "choices").size();
+            if (count == 1) {
                 problems.add("排序题至少要 2 个选项");
+            }
+            // 不要求排完时，“至少排几个”要是 1 到选项数之间的整数，否则填写者永远交不了（QT-18）。要求排完时不看它。
+            Object min = props.get("minRanked");
+            if (!rankAll(props) && min != null) {
+                boolean integral = min instanceof Number number && number.doubleValue() == Math.rint(number.doubleValue());
+                if (!integral || ((Number) min).doubleValue() < 1) {
+                    problems.add("“至少排几个”要是正整数");
+                } else if (((Number) min).intValue() > count) {
+                    problems.add("“至少排几个”是 " + ((Number) min).intValue() + "，但只有 " + count + " 个选项，填写者永远排不够");
+                }
             }
             return problems;
         }
@@ -793,7 +804,7 @@ public final class QuestionTypes {
             if (rankAll(props) && seen.size() != valid.size()) {
                 return "请把全部 " + valid.size() + " 个选项排好顺序";
             }
-            Integer min = integer(props, "minRanked");
+            Integer min = rankAll(props) ? null : integer(props, "minRanked");
             if (min != null && seen.size() < min) {
                 return "至少排出前 " + min + " 名";
             }
