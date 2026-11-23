@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -48,8 +49,9 @@ public class FillController {
     }
 
     @GetMapping("/f/{code}")
-    public PublicForm form(@PathVariable String code, @RequestHeader(value = PASS_HEADER, required = false) String pass) {
-        return service.form(code, pass);
+    public PublicForm form(@PathVariable String code, @RequestHeader(value = PASS_HEADER, required = false) String pass,
+                           @RequestParam(value = "invite", required = false) String invite) {
+        return service.form(code, pass, invite);
     }
 
     /** DST-07：校验访问密码，返回短期通行令牌。按 IP 数失败次数限流，只信 getRemoteAddr。 */
@@ -61,7 +63,7 @@ public class FillController {
     @PostMapping("/f/{code}/sessions")
     public SessionView start(@PathVariable String code, @Valid @RequestBody StartRequest request,
                              @RequestHeader(value = PASS_HEADER, required = false) String pass) {
-        return service.start(code, request.clientToken(), request.hidden(), request.deviceId(), pass);
+        return service.start(code, request.clientToken(), request.hidden(), request.deviceId(), pass, request.invite());
     }
 
     @GetMapping("/sessions/{sessionId}")
@@ -89,6 +91,12 @@ public class FillController {
     }
 
     /** SEC-02：领一道人机验证题（工作量证明），问卷没开时 required 为 false。 */
+    /** 配额（DST-10）：翻过有配额题的页之前问一次，名额满了就结束作答。 */
+    @PostMapping("/sessions/{sessionId}/quota")
+    public FillService.QuotaResult quota(@PathVariable String sessionId, @Valid @RequestBody AutosaveRequest request) {
+        return service.checkQuota(sessionId, request.answers());
+    }
+
     @GetMapping("/sessions/{sessionId}/challenge")
     public FillService.HumanChallenge challenge(@PathVariable String sessionId) {
         return service.challenge(sessionId);
@@ -122,7 +130,9 @@ public class FillController {
     /** 不在这里校验长度：太短、为空和不对返回同样的 401。 */
     public record VerifyRequest(String password) {}
 
-    public record StartRequest(@NotNull @Pattern(regexp = UUID_PATTERN) String clientToken, Map<String, Object> hidden, @Size(max = 128) String deviceId) {}
+    /** invite 是名单链接的个人码（DST-12），公开链接不传。 */
+    public record StartRequest(@NotNull @Pattern(regexp = UUID_PATTERN) String clientToken, Map<String, Object> hidden, @Size(max = 128) String deviceId,
+                               @Size(max = 32) String invite) {}
 
     public record AutosaveRequest(@NotNull Map<String, Object> answers) {}
 

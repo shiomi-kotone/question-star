@@ -19,7 +19,14 @@ public final class PurgePolicy {
      * valid 是 submitted 和 flagged；unfinished 是 in_progress 和 abandoned。
      */
     public record Counts(int versions, int responses, int valid, int invalid, int withdrawn, int unfinished, int tests, int receipts,
-                         int distributions, int events, int templates, int aiCalls) {}
+                         int distributions, int events, int templates, int aiCalls, int invitees, int quotas) {
+
+        /** 旧的删除记录没有名单和配额（DST-10～12 之前）。 */
+        public Counts(int versions, int responses, int valid, int invalid, int withdrawn, int unfinished, int tests, int receipts,
+                      int distributions, int events, int templates, int aiCalls) {
+            this(versions, responses, valid, invalid, withdrawn, unfinished, tests, receipts, distributions, events, templates, aiCalls, 0, 0);
+        }
+    }
 
     /** 去掉首尾空白后和标题完全一致才算确认。 */
     public static boolean confirmed(String title, String typed) {
@@ -46,6 +53,12 @@ public final class PurgePolicy {
         }
         if (counts.distributions() > 0) {
             lines.add(counts.distributions() + " 个投放链接，链接随之失效");
+        }
+        if (counts.invitees() > 0) {
+            lines.add("名单 " + counts.invitees() + " 人，包括联系方式和个人链接");
+        }
+        if (counts.quotas() > 0) {
+            lines.add(counts.quotas() + " 个配额");
         }
         if (counts.events() > 0) {
             lines.add(counts.events() + " 条动态");

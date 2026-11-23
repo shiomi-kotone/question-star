@@ -132,6 +132,25 @@ class DistributionAccessTest {
         assertThat(DistributionAccess.submission(schedule(NOW.plusSeconds(1), null), NOW)).isEqualTo(Status.NOT_STARTED);
     }
 
+    /** DST-12：名单链接先看上限，再看个人码，最后才要密码。 */
+    @Test
+    void inviteComesAfterQuotaAndBeforePassword() {
+        Situation missing = new Situation(true, "collecting", "open", null, null, null, 0, true, false, DistributionAccess.Invite.MISSING);
+        assertThat(DistributionAccess.entry(missing, NOW)).isEqualTo(Status.INVITE_REQUIRED);
+        Situation used = new Situation(true, "collecting", "open", null, null, null, 0, true, false, DistributionAccess.Invite.USED);
+        assertThat(DistributionAccess.entry(used, NOW)).isEqualTo(Status.INVITE_USED);
+        Situation fullAndMissing = new Situation(true, "collecting", "open", null, null, 3, 3, false, false, DistributionAccess.Invite.MISSING);
+        assertThat(DistributionAccess.entry(fullAndMissing, NOW)).isEqualTo(Status.FULL);
+        Situation valid = new Situation(true, "collecting", "open", null, null, null, 0, true, false, DistributionAccess.Invite.VALID);
+        assertThat(DistributionAccess.entry(valid, NOW)).isEqualTo(Status.PASSWORD_REQUIRED);
+        Situation validNoPassword = new Situation(true, "collecting", "open", null, null, null, 0, false, false, DistributionAccess.Invite.VALID);
+        assertThat(DistributionAccess.entry(validNoPassword, NOW)).isEqualTo(Status.OPEN);
+        // 已经在填的人提交时不再看个人码。
+        assertThat(DistributionAccess.submission(used, NOW)).isEqualTo(Status.OPEN);
+        assertThat(Status.INVITE_REQUIRED.wire()).isEqualTo("invite_required");
+        assertThat(Status.INVITE_USED.wire()).isEqualTo("invite_used");
+    }
+
     @Test
     void wireNames() {
         assertThat(Status.NOT_PUBLISHED.wire()).isEqualTo("not_published");

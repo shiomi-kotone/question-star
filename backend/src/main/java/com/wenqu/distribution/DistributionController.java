@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 投放管理接口（DST-01～08），见 docs/接口约定.md 第四节。 */
+/** 投放管理接口（DST-01～08、12、16），见 docs/接口约定.md 第四节。 */
 @RestController
 @RequestMapping("/api/v1")
 public class DistributionController {
@@ -32,7 +32,7 @@ public class DistributionController {
     @PostMapping("/surveys/{surveyId}/distributions")
     @ResponseStatus(HttpStatus.CREATED)
     public DistributionView create(@PathVariable Long surveyId, @RequestBody CreateRequest request) {
-        return service.create(surveyId, request.name());
+        return service.create(surveyId, request.name(), request.channel());
     }
 
     @GetMapping("/distributions/{id}")
@@ -56,5 +56,12 @@ public class DistributionController {
         return service.setState(id, "open");
     }
 
-    public record CreateRequest(String name) {}
+    /** channel 不填时是公开链接（link），roster 是名单链接。 */
+    public record CreateRequest(String name, String channel) {}
+
+    /** 渠道分析（DST-16）。 */
+    @GetMapping("/surveys/{surveyId}/distributions/compare")
+    public com.wenqu.core.stats.ChannelComparison.Result compare(@PathVariable Long surveyId) {
+        return service.compare(surveyId);
+    }
 }

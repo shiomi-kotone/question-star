@@ -37,7 +37,12 @@ public final class FlowStream {
     }
 
     /** 一份答卷里水流图需要的字段。ending 是提交时存下的结束页，updatedAt 是最后一次保存的时间。 */
-    public record Response(String state, Map<String, Object> answers, Map<String, Object> hidden, Map<String, Object> assignments, String ending, LocalDateTime updatedAt) {
+    public record Response(String state, Map<String, Object> answers, Map<String, Object> hidden, Map<String, Object> assignments, String ending, LocalDateTime updatedAt,
+                           boolean screened) {
+        public Response(String state, Map<String, Object> answers, Map<String, Object> hidden, Map<String, Object> assignments, String ending, LocalDateTime updatedAt) {
+            this(state, answers, hidden, assignments, ending, updatedAt, false);
+        }
+
     }
 
     /** 流程图节点。passed 是流经人数（题组含跳过），entered 和 skipped 只对题组有意义，arrived 只对结束页有意义。 */
@@ -52,8 +57,8 @@ public final class FlowStream {
     public record Transition(String from, String to, String via, int count) {
     }
 
-    /** started = completed + declined + dropped + active。mismatch 是重放的结束页和存下的不一致的完成答卷。 */
-    public record Totals(int started, int completed, int declined, int dropped, int active, int mismatch) {
+    /** started = completed + declined + screened + dropped + active。mismatch 是重放的结束页和存下的不一致的完成答卷。 */
+    public record Totals(int started, int completed, int declined, int screened, int dropped, int active, int mismatch) {
     }
 
     /** nodes 以节点编号为键，items 以题目 id 为键，blockExits 以题组 id 为键（答完这一页没提交的人数）。 */
@@ -107,6 +112,7 @@ public final class FlowStream {
         private final Map<Edge, Integer> edges = new LinkedHashMap<>();
         private int completed;
         private int declined;
+        private int screened;
         private int dropped;
         private int active;
         private int mismatch;
@@ -148,12 +154,12 @@ public final class FlowStream {
             itemCounts.forEach((id, count) -> itemStats.put(id, new ItemStat(count.block, count.shown, count.left)));
             List<Transition> transitions = new ArrayList<>();
             edges.forEach((edge, count) -> transitions.add(new Transition(edge.from(), edge.to(), edge.via(), count)));
-            Totals totals = new Totals(completed + declined + dropped + active, completed, declined, dropped, active, mismatch);
+            Totals totals = new Totals(completed + declined + screened + dropped + active, completed, declined, screened, dropped, active, mismatch);
             return new Result(totals, nodeStats, itemStats, blockExits, transitions, ACTIVE_WINDOW_MINUTES);
         }
 
         private ResponseOutcome classify(Response response) {
-            return ResponseOutcome.classify(response.state(), response.ending(), response.updatedAt(), LocalDateTime.now(clock));
+            return ResponseOutcome.classify(response.state(), response.ending(), response.updatedAt(), LocalDateTime.now(clock), response.screened());
         }
 
         private void add(Response response, ResponseOutcome kind) {
@@ -174,6 +180,11 @@ public final class FlowStream {
                     SurveyWalker.Result walk = replay(response, answers);
                     List<Step> steps = Objects.equals(walk.ending(), response.ending()) ? walk.trace() : untilFirstBlock(walk.trace());
                     record(new Trail(steps, null, null, false), kind);
+                }
+                case SCREENED -> {
+                    screened++;
+                    // 被配额筛掉的答卷答案不保留，只能画到第一个题组之前。
+                    record(new Trail(untilFirstBlock(replay(response, Map.of()).trace()), null, null, false), kind);
                 }
                 case DROPPED, ACTIVE -> {
                     if (kind == ResponseOutcome.DROPPED) {

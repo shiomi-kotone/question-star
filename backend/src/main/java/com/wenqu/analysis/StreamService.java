@@ -62,13 +62,13 @@ public class StreamService {
         Map<String, Object> compiled = json.map(version.getCompiled());
         List<FlowStream.Response> rows = responses.selectList(Wrappers.<ResponseRow>lambdaQuery()
                         .select(ResponseRow::getState, ResponseRow::getAnswers, ResponseRow::getHiddenFields,
-                                ResponseRow::getAssignments, ResponseRow::getEnding, ResponseRow::getUpdatedAt)
+                                ResponseRow::getAssignments, ResponseRow::getEnding, ResponseRow::getUpdatedAt, ResponseRow::getScreenedBy)
                         .eq(ResponseRow::getVersionId, version.getId())
                         .eq(ResponseRow::getIsTest, false)
                         .in(ResponseRow::getState, STATES))
                 .stream()
                 .map(row -> new FlowStream.Response(row.getState(), json.map(row.getAnswers()), json.map(row.getHiddenFields()),
-                        json.map(row.getAssignments()), row.getEnding(), row.getUpdatedAt()))
+                        json.map(row.getAssignments()), row.getEnding(), row.getUpdatedAt(), row.getScreenedBy() != null))
                 .toList();
         FlowStream.Result result = streamAtDatabaseNow().analyze(compiled, SurveyReader.read(definition), rows);
         return new Stream(version.getId(), version.getNumber(), definition, result.totals(), result.nodes(), result.items(),

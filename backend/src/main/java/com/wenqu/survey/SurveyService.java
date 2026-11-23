@@ -398,11 +398,11 @@ public class SurveyService {
     public ResponseOverview overview(Long id) {
         access.active(id);
         List<ResponseOverview.Row> rows = responses.selectList(Wrappers.<ResponseRow>lambdaQuery()
-                        .select(ResponseRow::getState, ResponseRow::getEnding, ResponseRow::getUpdatedAt, ResponseRow::getDurationMs)
+                        .select(ResponseRow::getState, ResponseRow::getEnding, ResponseRow::getUpdatedAt, ResponseRow::getDurationMs, ResponseRow::getScreenedBy)
                         .eq(ResponseRow::getSurveyId, id)
                         .eq(ResponseRow::getIsTest, false))
                 .stream()
-                .map(row -> new ResponseOverview.Row(row.getState(), row.getEnding(), row.getUpdatedAt(), row.getDurationMs()))
+                .map(row -> new ResponseOverview.Row(row.getState(), row.getEnding(), row.getUpdatedAt(), row.getDurationMs(), row.getScreenedBy() != null))
                 .toList();
         LocalDateTime now = jdbc.queryForObject("SELECT NOW(3)", LocalDateTime.class);
         return ResponseOverview.of(rows, now);

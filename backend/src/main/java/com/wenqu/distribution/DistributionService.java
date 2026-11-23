@@ -7,6 +7,8 @@ import com.wenqu.common.JsonColumns;
 import com.wenqu.core.runtime.AccessPassword;
 import com.wenqu.core.runtime.DistributionAccess;
 import com.wenqu.core.runtime.DistributionAccess.Situation;
+import com.wenqu.core.stats.ChannelComparison;
+import com.wenqu.core.stats.ResponseOverview;
 import com.wenqu.survey.DistributionCodes;
 import com.wenqu.survey.SurveyAccess;
 import com.wenqu.survey.SurveyEntities.DistributionRow;
@@ -21,6 +23,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,7 +34,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 投放管理（DST-01～08）：一份问卷多个链接，各有起止时间、回收上限、暂停开关、访问密码和重复限制。
+ * 投放管理（DST-01～08、12、16）：一份问卷多个链接，各有起止时间、回收上限、暂停开关、访问密码和重复限制；
+ * 名单链接只接受名单里的个人码（RosterService）；渠道分析比较各链接的回收。
  * 规则在填写端生效，见 FillService 和 core.runtime.DistributionAccess。
  */
 @Service
@@ -50,10 +54,12 @@ public class DistributionService {
     private final DistributionCodes codes;
     private final JsonColumns json;
     private final JdbcTemplate jdbc;
+    private final RosterService rosters;
     private final SecureRandom random = new SecureRandom();
 
     public DistributionService(DistributionMapper distributions, VersionMapper versions, ResponseMapper responses, SurveyAccess access,
-                               DistributionCodes codes, JsonColumns json, JdbcTemplate jdbc, SurveyEvents events) {
+                               DistributionCodes codes, JsonColumns json, JdbcTemplate jdbc, SurveyEvents events, RosterService rosters) {
+        this.rosters = rosters;
         this.events = events;
         this.distributions = distributions;
         this.versions = versions;
@@ -74,6 +80,16 @@ public class DistributionService {
 
     @Transactional
     public DistributionView create(Long surveyId, String name) {
+        return create(surveyId, name, "link");
+    }
+
+    /** channel：link 公开链接，roster 名单链接（DST-12，只接受名单里的个人码）。建好后不能改。 */
+    @Transactional
+    public DistributionView create(Long surveyId, String name, String channel) {
+        String kind = channel == null || channel.isBlank() ? "link" : channel;
+        if (!"link".equals(kind) && !RosterService.ROSTER.equals(kind)) {
+            throw badRequest("channel 只能是 link 或 roster");
+        }
         SurveyRow survey = access.activeForUpdate(surveyId);
         if (survey.getPublishedVersionId() == null) {
             throw new BusinessException(HttpStatus.CONFLICT, "SURVEY_NOT_PUBLISHED", "问卷发布后才能新建投放链接");
@@ -81,7 +97,7 @@ public class DistributionService {
         DistributionRow row = new DistributionRow();
         row.setSurveyId(surveyId);
         row.setName(cleanName(name));
-        row.setChannel("link");
+        row.setChannel(kind);
         row.setCode(codes.unused());
         row.setState("open");
         row.setRepeatLimit("none");
@@ -253,8 +269,38 @@ public class DistributionService {
         return views(survey, List.of(row)).get(0);
     }
 
+    /**
+     * 渠道分析（DST-16）：每个投放链接的回收情况，口径和回收概览相同，完成率差异做卡方检验。
+     * 不含测试答卷；名单链接另有名单人数和打开过的人数。
+     */
+    public ChannelComparison.Result compare(Long surveyId) {
+        access.active(surveyId);
+        List<DistributionRow> rows = distributions.selectList(Wrappers.<DistributionRow>lambdaQuery()
+                .eq(DistributionRow::getSurveyId, surveyId)
+                .orderByAsc(DistributionRow::getId));
+        Map<Long, List<ResponseOverview.Row>> byDistribution = new HashMap<>();
+        responses.selectList(Wrappers.<ResponseRow>lambdaQuery()
+                        .select(ResponseRow::getDistributionId, ResponseRow::getState, ResponseRow::getEnding, ResponseRow::getUpdatedAt,
+                                ResponseRow::getDurationMs, ResponseRow::getScreenedBy)
+                        .eq(ResponseRow::getSurveyId, surveyId)
+                        .eq(ResponseRow::getIsTest, false)
+                        .isNotNull(ResponseRow::getDistributionId))
+                .forEach(row -> byDistribution.computeIfAbsent(row.getDistributionId(), id -> new ArrayList<>())
+                        .add(new ResponseOverview.Row(row.getState(), row.getEnding(), row.getUpdatedAt(), row.getDurationMs(), row.getScreenedBy() != null)));
+        Map<Long, long[]> roster = rosters.counts(surveyId);
+        List<ChannelComparison.Input> inputs = rows.stream().map(row -> {
+            boolean isRoster = RosterService.ROSTER.equals(row.getChannel());
+            long[] invited = roster.getOrDefault(row.getId(), new long[2]);
+            return new ChannelComparison.Input(row.getId(), row.getName(), isRoster, isRoster ? invited[0] : null, isRoster ? invited[1] : null,
+                    byDistribution.getOrDefault(row.getId(), List.of()));
+        }).toList();
+        LocalDateTime now = jdbc.queryForObject("SELECT NOW(3)", LocalDateTime.class);
+        return ChannelComparison.compare(inputs, now);
+    }
+
     private List<DistributionView> views(SurveyRow survey, List<DistributionRow> rows) {
         Map<Long, long[]> counts = counts(rows.stream().map(DistributionRow::getId).toList());
+        Map<Long, long[]> roster = rows.stream().anyMatch(row -> RosterService.ROSTER.equals(row.getChannel())) ? rosters.counts(survey.getId()) : Map.of();
         LocalDateTime now = jdbc.queryForObject("SELECT NOW(3)", LocalDateTime.class);
         boolean deviceLimitAvailable = !anonymous(survey);
         return rows.stream().map(row -> {
@@ -264,7 +310,8 @@ public class DistributionService {
                     row.getOpensAt(), row.getClosesAt(), row.getMaxResponses(), c[0], false, true), now).wire();
             return new DistributionView(row.getId(), row.getName(), row.getChannel(), row.getCode(), row.getState(), status,
                     JsonColumns.instant(row.getOpensAt()), JsonColumns.instant(row.getClosesAt()), row.getMaxResponses(), row.getRepeatLimit(),
-                    row.getPasswordHash() != null, deviceLimitAvailable, c[0], c[1], JsonColumns.instant(row.getCreatedAt()));
+                    row.getPasswordHash() != null, deviceLimitAvailable, c[0], c[1], JsonColumns.instant(row.getCreatedAt()),
+                    RosterService.ROSTER.equals(row.getChannel()) ? roster.getOrDefault(row.getId(), new long[2])[0] : null);
         }).toList();
     }
 
@@ -303,8 +350,9 @@ public class DistributionService {
      * status 是填写者此刻会看到的状态（不考虑密码）：open、paused、not_started、ended、full、not_published。
      * state 是作者设置的开关：open、paused、closed。不返回密码哈希，只返回 hasPassword。
      * deviceLimitAvailable：当前发布版本是匿名问卷时为 false，不记录设备，不能按设备限制。
+     * channel：link 公开链接，roster 名单链接；invited 是名单链接的名单人数（不含停用的），公开链接为 null。
      */
     public record DistributionView(Long id, String name, String channel, String code, String state, String status,
                                    Instant opensAt, Instant closesAt, Integer maxResponses, String repeatLimit, boolean hasPassword,
-                                   boolean deviceLimitAvailable, long collected, long started, Instant createdAt) {}
+                                   boolean deviceLimitAvailable, long collected, long started, Instant createdAt, Long invited) {}
 }

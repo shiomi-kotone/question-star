@@ -23,7 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 彻底删除（MGT-16）。规则在 {@link PurgePolicy}。
  *
  * <p>在一个事务里，先锁住问卷行（提交答卷要读这一行的外键，会排在删除后面），记下数量和回执码哈希，再按外键顺序删除：
- * 动态、答卷、投放、版本、问卷。模板和 AI 用量记录只断开关联。survey_event 平时只追加，这里是唯一删除它的地方。
+ * 动态、答卷、配额、名单、投放、版本、问卷。模板和 AI 用量记录只断开关联。survey_event 平时只追加，这里是唯一删除它的地方。
  */
 @Service
 public class PurgeService {
@@ -81,7 +81,10 @@ public class PurgeService {
         jdbc.update("DELETE FROM text_coding_state WHERE response_id IN (SELECT id FROM response WHERE survey_id = ?)", surveyId);
         jdbc.update("DELETE FROM text_code WHERE survey_id = ?", surveyId);
         jdbc.update("DELETE FROM report_share WHERE survey_id = ?", surveyId);
+        jdbc.update("DELETE FROM quota_member WHERE quota_id IN (SELECT id FROM survey_quota WHERE survey_id = ?)", surveyId);
         jdbc.update("DELETE FROM response WHERE survey_id = ?", surveyId);
+        jdbc.update("DELETE FROM survey_quota WHERE survey_id = ?", surveyId);
+        jdbc.update("DELETE FROM invitee WHERE distribution_id IN (SELECT id FROM distribution WHERE survey_id = ?)", surveyId);
         jdbc.update("DELETE FROM distribution WHERE survey_id = ?", surveyId);
         jdbc.update("UPDATE survey SET draft_version_id = NULL, published_version_id = NULL WHERE id = ?", surveyId);
         jdbc.update("DELETE FROM survey_version WHERE survey_id = ?", surveyId);
@@ -153,7 +156,10 @@ public class PurgeService {
         int events = count("SELECT COUNT(*) FROM survey_event WHERE survey_id = ?", surveyId);
         int templates = count("SELECT COUNT(*) FROM survey_template WHERE source_survey_id = ?", surveyId);
         int aiCalls = count("SELECT COUNT(*) FROM ai_call WHERE survey_id = ?", surveyId);
-        return new Counts(versions, responses, valid, invalid, withdrawn, unfinished, tests, receipts, distributions, events, templates, aiCalls);
+        int invitees = count("SELECT COUNT(*) FROM invitee i JOIN distribution d ON d.id = i.distribution_id WHERE d.survey_id = ?", surveyId);
+        int quotas = count("SELECT COUNT(*) FROM survey_quota WHERE survey_id = ?", surveyId);
+        return new Counts(versions, responses, valid, invalid, withdrawn, unfinished, tests, receipts, distributions, events, templates, aiCalls,
+                invitees, quotas);
     }
 
     private int count(String sql, Long surveyId) {

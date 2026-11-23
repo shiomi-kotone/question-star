@@ -6,7 +6,8 @@ import java.time.LocalDateTime;
 /**
  * 投放的访问规则（DST-04～07）：一个填写链接此刻能不能用。
  *
- * <p>判断顺序：先看问卷本身（没发布、已结束、暂停），再看投放（暂停、还没开始、已截止、已满），最后才要密码。
+ * <p>判断顺序：先看问卷本身（没发布、已结束、暂停），再看投放（暂停、还没开始、已截止、已满），
+ * 然后是名单链接的个人码（DST-12），最后才要密码。
  * 密码放在最后，免得填写者输完密码才发现已经截止。
  *
  * <p>三种场合：
@@ -33,6 +34,10 @@ public final class DistributionAccess {
         PAUSED("paused"),
         NOT_STARTED("not_started"),
         FULL("full"),
+        /** 名单链接（DST-12）：没带个人码、个人码不对或已停用。 */
+        INVITE_REQUIRED("invite_required"),
+        /** 名单链接：这个个人码已经填完了，一人一次。 */
+        INVITE_USED("invite_used"),
         PASSWORD_REQUIRED("password_required");
 
         private final String wire;
@@ -54,10 +59,29 @@ public final class DistributionAccess {
      * @param collected         这个投放已收到的答卷数（已提交和可疑）
      * @param hasPassword       投放设了密码
      * @param passGranted       请求带着有效的通行令牌
+     * @param invite            名单链接的个人码情况，公开链接是 NOT_REQUIRED
      */
     public record Situation(boolean published, String surveyState, String distributionState,
                             LocalDateTime opensAt, LocalDateTime closesAt, Integer maxResponses, long collected,
-                            boolean hasPassword, boolean passGranted) {}
+                            boolean hasPassword, boolean passGranted, Invite invite) {
+
+        public Situation(boolean published, String surveyState, String distributionState, LocalDateTime opensAt, LocalDateTime closesAt,
+                         Integer maxResponses, long collected, boolean hasPassword, boolean passGranted) {
+            this(published, surveyState, distributionState, opensAt, closesAt, maxResponses, collected, hasPassword, passGranted, Invite.NOT_REQUIRED);
+        }
+    }
+
+    /** 名单链接（DST-12）的个人码。 */
+    public enum Invite {
+        /** 公开链接，不看个人码。 */
+        NOT_REQUIRED,
+        /** 在名单里，还没填完。 */
+        VALID,
+        /** 没带、不认识或已停用。 */
+        MISSING,
+        /** 已经填完（提交、不同意参与或配额已满都算）。 */
+        USED
+    }
 
     /** 打开链接和开始新的作答。 */
     public static Status entry(Situation s, LocalDateTime now) {
@@ -67,6 +91,12 @@ public final class DistributionAccess {
         }
         if (s.maxResponses() != null && s.collected() >= s.maxResponses()) {
             return Status.FULL;
+        }
+        if (s.invite() == Invite.MISSING) {
+            return Status.INVITE_REQUIRED;
+        }
+        if (s.invite() == Invite.USED) {
+            return Status.INVITE_USED;
         }
         if (s.hasPassword() && !s.passGranted()) {
             return Status.PASSWORD_REQUIRED;

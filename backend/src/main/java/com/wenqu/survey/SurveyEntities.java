@@ -76,6 +76,8 @@ public final class SurveyEntities {
         private Long surveyId;
         private Long versionId;
         private Long distributionId;
+        /** 名单链接的填写者（DST-12）；匿名问卷提交后清空。 */
+        private Long inviteeId;
         private String clientToken;
         private String state;
         private Boolean isTest;
@@ -90,6 +92,10 @@ public final class SurveyEntities {
         private String qualityFlags;
         /** 回执码的哈希（FIL-14），码本身不保存。 */
         private String receiptHash;
+        /** 作答中已经放行的配额 id（DST-10），JSON 数组。 */
+        private String quotaAdmitted;
+        /** 因配额已满结束作答时的配额 id。 */
+        private Long screenedBy;
         private LocalDateTime startedAt;
         private LocalDateTime submittedAt;
         private LocalDateTime updatedAt;

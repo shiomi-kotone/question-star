@@ -11,6 +11,12 @@ import com.wenqu.core.compiler.CompileOptions;
 import com.wenqu.core.runtime.AccessPassword;
 import com.wenqu.core.runtime.AnswerValidator;
 import com.wenqu.core.runtime.DistributionAccess.Status;
+import com.wenqu.core.runtime.DistributionAccess;
+import com.wenqu.core.runtime.InviteProgress;
+import com.wenqu.core.runtime.QuotaCheck;
+import com.wenqu.core.runtime.ResponseScope;
+import com.wenqu.distribution.QuotaService;
+import com.wenqu.distribution.RosterService;
 import com.wenqu.core.runtime.ContradictionCheck;
 import com.wenqu.core.runtime.QualityChecker;
 import com.wenqu.core.scale.ScaleCatalog;
@@ -76,10 +82,14 @@ public class FillService {
     private final EchoService echoes;
     private final SurveyEvents events;
     private final ScaleCatalog scales;
+    private final QuotaService quotas;
+    private final RosterService rosters;
 
     public FillService(SurveyMapper surveys, VersionMapper versions, DistributionMapper distributions, ResponseMapper responses, JsonColumns json,
                        ReceiptService receipts, DistributionGate gate, InterviewService interviews, SurveyEvents events, ResultService results, EchoService echoes,
-                       ScaleCatalog scales) {
+                       ScaleCatalog scales, QuotaService quotas, RosterService rosters) {
+        this.quotas = quotas;
+        this.rosters = rosters;
         this.scales = scales;
         this.echoes = echoes;
         this.results = results;
@@ -97,21 +107,44 @@ public class FillService {
         this.quality = new QualityChecker(types, TimingModel.DEFAULT);
     }
 
-    /** 不是 open 时只返回标题和起止时间，不返回问卷内容；设了密码的链接在验证前也一样。 */
     public PublicForm form(String code, String passToken) {
+        return form(code, passToken, null);
+    }
+
+    /**
+     * 不是 open 时只返回标题和起止时间，不返回问卷内容；设了密码的链接在验证前也一样。
+     * 名单链接（DST-12）要带个人码，第一次打开时在名单上记“打开过”。
+     */
+    public PublicForm form(String code, String passToken, String inviteCode) {
         Target target = target(code);
         DistributionRow d = target.distribution();
-        String status = gate.entry(d, target.survey(), passToken).wire();
+        boolean roster = RosterService.ROSTER.equals(d.getChannel());
+        RosterService.Invitee invitee = roster ? rosters.byCode(d.getId(), inviteCode) : null;
+        String status = gate.entry(d, target.survey(), passToken, inviteState(roster, invitee)).wire();
         Instant opensAt = JsonColumns.instant(d.getOpensAt());
         Instant closesAt = JsonColumns.instant(d.getClosesAt());
         if (!"open".equals(status)) {
-            return new PublicForm(status, target.survey().getTitle(), null, null, null, opensAt, closesAt, false);
+            return new PublicForm(status, target.survey().getTitle(), null, null, null, opensAt, closesAt, false, null, null);
         }
         VersionRow version = versions.selectById(target.survey().getPublishedVersionId());
         Map<String, Object> definition = json.map(version.getDefinition());
+        Map<String, Object> compiled = json.map(version.getCompiled());
         boolean interviewEnabled = interviews.available(definition);
+        boolean anonymous = rosters.anonymous(version);
+        if (invitee != null) {
+            rosters.markOpened(invitee, anonymous, gate.now());
+        }
         return new PublicForm(status, target.survey().getTitle(), version.getId(),
-                FormSanitizer.forRespondent(definition), json.map(version.getCompiled()), opensAt, closesAt, interviewEnabled);
+                FormSanitizer.forRespondent(definition), compiled, opensAt, closesAt, interviewEnabled,
+                quotas.checkpoint(target.survey().getId(), compiled), roster ? (anonymous ? "anonymous" : "linked") : null);
+    }
+
+    /** 公开链接不看个人码；名单链接按名单上的记录判断。 */
+    private static DistributionAccess.Invite inviteState(boolean roster, RosterService.Invitee invitee) {
+        if (!roster) {
+            return DistributionAccess.Invite.NOT_REQUIRED;
+        }
+        return InviteProgress.access(invitee != null, invitee == null ? null : invitee.revokedAt(), invitee == null ? null : invitee.finishedAt());
     }
 
     /** DST-07：密码正确时发短期通行令牌。这个接口按 IP 限流，见 PublicWebConfig。 */
@@ -144,6 +177,8 @@ public class FillService {
             return new BusinessException(HttpStatus.FORBIDDEN, "PASSWORD_REQUIRED", "请先输入访问密码");
         }
         String message = switch (status) {
+            case INVITE_REQUIRED -> "这份问卷只请名单里的人填写，请打开发给你的个人链接";
+            case INVITE_USED -> "你已经填过这份问卷了，感谢参与";
             case NOT_PUBLISHED -> "这份问卷还没有发布";
             case NOT_STARTED -> "这份问卷还没有开始收集";
             case FULL -> "这份问卷已经收满了，感谢关注";
@@ -155,15 +190,29 @@ public class FillService {
 
     @Transactional
     public SessionView start(String code, String clientToken, Map<String, Object> hidden, String deviceId, String passToken) {
+        return start(code, clientToken, hidden, deviceId, passToken, null);
+    }
+
+    @Transactional
+    public SessionView start(String code, String clientToken, Map<String, Object> hidden, String deviceId, String passToken, String inviteCode) {
         Target target = target(code);
         ResponseRow existing = byToken(clientToken);
         if (existing != null) {
             // 续答已有会话：不受回收上限和密码限制。
             return resume(existing, target);
         }
-        Status status = gate.entry(target.distribution(), target.survey(), passToken);
+        boolean roster = RosterService.ROSTER.equals(target.distribution().getChannel());
+        RosterService.Invitee invitee = roster ? rosters.byCode(target.distribution().getId(), inviteCode) : null;
+        Status status = gate.entry(target.distribution(), target.survey(), passToken, inviteState(roster, invitee));
         if (status != Status.OPEN) {
             throw closed(status);
+        }
+        if (invitee != null) {
+            // 一人一码：这个人在别的设备上开始过，就接着那一份填。
+            String open = rosters.openSession(invitee.id());
+            if (open != null) {
+                return view(byToken(open));
+            }
         }
         Long surveyId = target.survey().getId();
         VersionRow version = versions.selectById(target.survey().getPublishedVersionId());
@@ -173,18 +222,31 @@ public class FillService {
         if (alreadySubmittedHere(target.distribution(), deviceHash)) {
             throw new BusinessException(HttpStatus.CONFLICT, "ALREADY_SUBMITTED", "这台设备已经提交过这份问卷了，感谢参与");
         }
+        boolean anonymous = rosters.anonymous(version);
+        Map<String, Object> hiddenValues = declaredHidden(definition, hidden, invitee == null ? Map.of() : invitee.attributes(),
+                target.distribution().getName());
+        // 配额（DST-10）：只用隐藏字段（比如来源）的条件，开始时就能判断。
+        QuotaCheck.Decision quota = QuotaCheck.decide(quotas.forFilling(surveyId), ResponseScope.of(compiled, Map.of(), Map.of(), hiddenValues), List.of());
+        if (quota.screened()) {
+            if (invitee != null) {
+                rosters.markFinished(invitee.id(), anonymous, "screened", gate.now());
+            }
+            throw quotaFull();
+        }
 
         ResponseRow row = new ResponseRow();
         row.setSurveyId(surveyId);
         row.setVersionId(version.getId());
         row.setDistributionId(target.distribution().getId());
+        row.setInviteeId(invitee == null ? null : invitee.id());
+        row.setQuotaAdmitted(quota.admitted().isEmpty() ? null : json.write(quota.admitted()));
         row.setClientToken(clientToken);
         row.setState(IN_PROGRESS);
         row.setIsTest(false);
         row.setAnswers("{}");
         // 只定下打乱顺序；分组留到填写者走到随机分组时再分配（assign），没走到的人不占名额（LOG-15）。
         row.setAssignments(json.write(new RandomAssigner(new SecureRandom()).assignShuffles(compiled)));
-        row.setHiddenFields(json.write(declaredHidden(definition, hidden)));
+        row.setHiddenFields(json.write(hiddenValues));
         row.setDeviceHash(deviceHash);
         try {
             responses.insert(row);
@@ -192,7 +254,105 @@ public class FillService {
             // 同一个 token 的并发请求，用先写入的那一份。
             return resume(byToken(clientToken), target);
         }
+        if (invitee != null) {
+            rosters.markStarted(invitee, anonymous, gate.now());
+        }
         return view(row);
+    }
+
+    static BusinessException quotaFull() {
+        return new BusinessException(HttpStatus.CONFLICT, "QUOTA_FULL", "这一类填写者的名额已经满了，感谢你的参与");
+    }
+
+    /** screened 为 true 时这次作答已经结束（名额已满），答案不保留。 */
+    public record QuotaResult(boolean screened, String message) {}
+
+    /**
+     * 配额（DST-10）：填写端翻过有配额题的页之前来问。answers 是当前的答案，只用来判断，不保存。
+     * 落进已满的配额就结束这次作答；落进没满的配额就记下“已放行”，之后不再因为它被拦。
+     */
+    @Transactional
+    public QuotaResult checkQuota(String sessionId, Map<String, Object> answers) {
+        ResponseRow row = requireSession(responses.selectOne(Wrappers.<ResponseRow>lambdaQuery()
+                .eq(ResponseRow::getClientToken, sessionId)
+                .last("for update")));
+        if (!IN_PROGRESS.equals(row.getState())) {
+            throw new BusinessException(HttpStatus.CONFLICT, "SESSION_CLOSED", "这次作答已经结束");
+        }
+        VersionRow version = versions.selectById(row.getVersionId());
+        Map<String, Object> compiled = json.map(version.getCompiled());
+        SurveyWalker.Result walk = SurveyWalker.walk(compiled, new SurveyWalker.Input(answers, json.map(row.getHiddenFields()),
+                json.map(row.getAssignments())), true);
+        QuotaCheck.Decision decision = QuotaCheck.decide(quotas.forFilling(row.getSurveyId()), walk.values(), admitted(row));
+        if (decision.screened()) {
+            saveScreened(row, decision.screenedBy(), walk.path(), null);
+            return new QuotaResult(true, quotaFull().getMessage());
+        }
+        rememberAdmitted(row, decision);
+        return new QuotaResult(false, null);
+    }
+
+    private List<Long> admitted(ResponseRow row) {
+        if (row.getQuotaAdmitted() == null) {
+            return List.of();
+        }
+        return json.list(row.getQuotaAdmitted()).stream().map(id -> ((Number) id).longValue()).toList();
+    }
+
+    private void rememberAdmitted(ResponseRow row, QuotaCheck.Decision decision) {
+        if (!decision.admitted().equals(admitted(row))) {
+            String admitted = json.write(decision.admitted());
+            responses.update(Wrappers.<ResponseRow>lambdaUpdate()
+                    .eq(ResponseRow::getId, row.getId())
+                    .set(ResponseRow::getQuotaAdmitted, admitted));
+            row.setQuotaAdmitted(admitted);
+        }
+    }
+
+    /** 名额已满：和不同意参与一样，答案、计算结果、隐藏字段、设备标识都不保留，只记下是哪个配额。 */
+    private void saveScreened(ResponseRow row, QuotaCheck.Quota quota, List<String> path, Long durationMs) {
+        responses.update(Wrappers.<ResponseRow>lambdaUpdate()
+                .eq(ResponseRow::getId, row.getId())
+                .eq(ResponseRow::getState, IN_PROGRESS)
+                .set(ResponseRow::getState, ABANDONED)
+                .set(ResponseRow::getAnswers, "{}")
+                .set(ResponseRow::getComputed, null)
+                .set(ResponseRow::getHiddenFields, null)
+                .set(ResponseRow::getDeviceHash, null)
+                .set(ResponseRow::getReceiptHash, null)
+                .set(ResponseRow::getPath, json.write(path))
+                .set(ResponseRow::getEnding, null)
+                .set(ResponseRow::getScreenedBy, quota.id())
+                .set(ResponseRow::getDurationMs, durationMs));
+        finishInvitee(row, "screened");
+    }
+
+    /**
+     * 名单链接的人填完了（提交、不同意参与、名额已满都算）。匿名问卷：名单上只记到天、不记结局，
+     * 并断开答卷和名单的关联，作者只能看到“谁填完了”，看不到哪份答卷是谁的。
+     */
+    private void finishInvitee(ResponseRow row, String outcome) {
+        if (row.getInviteeId() == null) {
+            return;
+        }
+        boolean anonymous = rosters.anonymous(versions.selectById(row.getVersionId()));
+        rosters.markFinished(row.getInviteeId(), anonymous, outcome, gate.now());
+        if (anonymous) {
+            responses.update(Wrappers.<ResponseRow>lambdaUpdate()
+                    .eq(ResponseRow::getId, row.getId())
+                    .set(ResponseRow::getInviteeId, null));
+        }
+    }
+
+    /** 一人一次：同一个人在两台设备上各开了一份，先交的算数。 */
+    private void requireInviteOpen(ResponseRow row) {
+        if (row.getInviteeId() == null) {
+            return;
+        }
+        RosterService.Invitee invitee = rosters.forUpdate(row.getInviteeId());
+        if (invitee.finishedAt() != null) {
+            throw new BusinessException(HttpStatus.CONFLICT, "INVITE_USED", "这个个人链接已经提交过了，感谢参与");
+        }
     }
 
     /**
@@ -247,15 +407,22 @@ public class FillService {
         }
     }
 
-    /** 只留下问卷声明过的字段。没传时写入默认值，和重放时看到的取值一致。 */
+    /**
+     * 只留下问卷声明过的字段。没传时写入默认值，和重放时看到的取值一致。按字段的来源取值：
+     * url 来自链接参数；invite 来自名单上这个人的同名列（DST-11），不信链接参数；distribution 是投放链接的名称。
+     */
     @SuppressWarnings("unchecked")
-    private static Map<String, Object> declaredHidden(Map<String, Object> definition, Map<String, Object> given) {
+    private static Map<String, Object> declaredHidden(Map<String, Object> definition, Map<String, Object> given, Map<String, Object> invite,
+                                                      String distributionName) {
         Map<String, Object> kept = new LinkedHashMap<>();
         if (definition.get("hiddenFields") instanceof List<?> fields) {
             for (Object element : fields) {
                 Map<String, Object> field = (Map<String, Object>) element;
                 String name = (String) field.get("name");
-                Object value = given == null ? null : given.get(name);
+                Object source = field.get("source");
+                Object value = "invite".equals(source) ? invite.get(name)
+                        : "distribution".equals(source) ? distributionName
+                        : given == null ? null : given.get(name);
                 if (!(value instanceof String || value instanceof Number || value instanceof Boolean)) {
                     value = field.get("default");
                 }
@@ -394,9 +561,10 @@ public class FillService {
         if (!IN_PROGRESS.equals(row.getState())) {
             // 网络重试的重复提交：返回第一次的结果，结果页照样给。
             return new SubmitResult(row.getEnding(), row.getState(), null, row.getReceiptHash() != null, results.forResponse(row).orElse(null),
-                    echoes.forResponse(row).orElse(null));
+                    echoes.forResponse(row).orElse(null), row.getScreenedBy() != null);
         }
         requireCollecting(row);
+        requireInviteOpen(row);
         VersionRow version = versions.selectById(row.getVersionId());
         requireHuman(sessionId, version, challenge, nonce);
         Map<String, Object> compiled = json.map(version.getCompiled());
@@ -423,7 +591,15 @@ public class FillService {
         if (!forged.isEmpty()) {
             throw new BusinessException(HttpStatus.UNPROCESSABLE_ENTITY, "ANSWER_INVALID", "有 " + forged.size() + " 道题需要修改", forged);
         }
-        return saveCompleted(row, survey, walk, interviews.forStorage(survey, checked.cleaned()), durationMs);
+        // DST-10：作答中放行过的配额不再拦；没问过的（配额题在最后一页、直接调接口）在这里判断。
+        QuotaCheck.Decision quota = QuotaCheck.decide(quotas.forFilling(row.getSurveyId()), walk.values(), admitted(row));
+        if (quota.screened()) {
+            saveScreened(row, quota.screenedBy(), walk.path(), durationMs);
+            return new SubmitResult(null, ABANDONED, null, false, null, null, true);
+        }
+        SubmitResult result = saveCompleted(row, survey, walk, interviews.forStorage(survey, checked.cleaned()), durationMs);
+        quotas.addMembers(row.getId(), quota.matched());
+        return result;
     }
 
     /**
@@ -466,7 +642,8 @@ public class FillService {
                 .set(ResponseRow::getEnding, walk.ending())
                 .set(ResponseRow::getDurationMs, durationMs));
         events.publish(row.getSurveyId(), SurveyEvents.RESPONSE_DECLINED, Map.of("responseId", row.getId()));
-        return new SubmitResult(walk.ending(), ABANDONED, null, false, null, null);
+        finishInvitee(row, "declined");
+        return new SubmitResult(walk.ending(), ABANDONED, null, false, null, null, false);
     }
 
     /** 发布时编译报告里核对为完整原题的量表（SCL-05），反向题矛盾（SEC-06）只看这些。 */
@@ -505,16 +682,17 @@ public class FillService {
                 .set(ResponseRow::getSubmittedAt, LocalDateTime.now()));
         events.publish(row.getSurveyId(), SurveyEvents.RESPONSE_SUBMITTED, Map.of("responseId", row.getId(), "state", state));
         announceIfFull(row);
+        finishInvitee(row, "submitted");
         // 结果页（PKG-06）按刚保存的答案和计算结果算。
         ResponseRow saved = responses.selectById(row.getId());
         ResultBuilder.Result result = results.forResponse(saved).orElse(null);
         // 回声（FIL-16）：同辈的汇总，算上刚提交的这一份。
         EchoBuilder.Echo echo = echoes.forResponse(saved).orElse(null);
         if (!receipts.policy(row.getVersionId()).enabled()) {
-            return new SubmitResult(walk.ending(), state, null, false, result, echo);
+            return new SubmitResult(walk.ending(), state, null, false, result, echo, false);
         }
         // FIL-14：作答中已经领过码的不再发新码，免得填写者手里的码失效。
-        return new SubmitResult(walk.ending(), state, receipts.issueOnSubmit(row, state), true, result, echo);
+        return new SubmitResult(walk.ending(), state, receipts.issueOnSubmit(row, state), true, result, echo, false);
     }
 
     /** 投放的回收数刚好到达上限时发一次“投放已收满”（EXT-05 的“配额满”）。 */
@@ -562,8 +740,12 @@ public class FillService {
      * opensAt、closesAt 是投放的起止时间（DST-04），没设时为空。
      * interviewEnabled：AI 访谈追问可用（全局开启、模型可用、问卷没关 AI），为 false 时访谈题按普通文本题填写（AI-11）。
      */
+    /**
+     * quota：配额检查点（DST-10），没有启用的配额时为 null。
+     * roster：名单链接时告诉填写者名单记了什么（透明声明 FIL-17）：anonymous 只记是否填完，linked 答卷和名单对应；公开链接为 null。
+     */
     public record PublicForm(String status, String title, Long versionId, Map<String, Object> definition, Map<String, Object> compiled,
-                             Instant opensAt, Instant closesAt, boolean interviewEnabled) {}
+                             Instant opensAt, Instant closesAt, boolean interviewEnabled, QuotaService.Checkpoint quota, String roster) {}
 
     public record Verified(String token, Instant expiresAt) {}
 
@@ -571,5 +753,7 @@ public class FillService {
 
     /** receipt 只在这次新发了回执码时有值；receiptIssued 表示这份答卷有回执码（可能是之前发的）。 */
     /** result 是结果页（PKG-06），只有测评之类打开了结果反馈的问卷才有。 */
-    public record SubmitResult(String ending, String state, String receipt, boolean receiptIssued, ResultBuilder.Result result, EchoBuilder.Echo echo) {}
+    /** screened：名额已满（DST-10），这次作答没有收下。 */
+    public record SubmitResult(String ending, String state, String receipt, boolean receiptIssued, ResultBuilder.Result result, EchoBuilder.Echo echo,
+                               boolean screened) {}
 }

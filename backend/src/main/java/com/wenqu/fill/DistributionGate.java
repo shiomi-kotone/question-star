@@ -56,10 +56,17 @@ public class DistributionGate {
 
     /** 打开链接、开始新的作答：全部规则。 */
     public Status entry(DistributionRow distribution, SurveyRow survey, String passToken) {
+        return entry(distribution, survey, passToken, DistributionAccess.Invite.NOT_REQUIRED);
+    }
+
+    /** invite：名单链接的个人码情况（DST-12），公开链接传 NOT_REQUIRED。 */
+    public Status entry(DistributionRow distribution, SurveyRow survey, String passToken, DistributionAccess.Invite invite) {
         LocalDateTime now = now();
         // 没设上限时不必数答卷。
         long collected = distribution.getMaxResponses() == null ? 0 : collected(distribution.getId());
-        return DistributionAccess.entry(situation(distribution, survey, collected, passGranted(distribution, passToken)), now);
+        Situation s = situation(distribution, survey, collected, passGranted(distribution, passToken));
+        return DistributionAccess.entry(new Situation(s.published(), s.surveyState(), s.distributionState(), s.opensAt(), s.closesAt(),
+                s.maxResponses(), s.collected(), s.hasPassword(), s.passGranted(), invite), now);
     }
 
     /** 凭回执码换设备续答：只看收集是否还在进行，不看上限和密码。 */

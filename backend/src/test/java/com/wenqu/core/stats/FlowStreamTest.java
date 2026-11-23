@@ -111,7 +111,7 @@ class FlowStreamTest {
     @Test
     void totalsClassifyEveryResponse() {
         // 完成 R1 R2 R3，拒绝 R4，流失 R5 R6 R7，填写中 R8，共 8 份；R3 的结束页对不上。
-        assertThat(analyze(ANSWERS).totals()).isEqualTo(new Totals(8, 3, 1, 3, 1, 1));
+        assertThat(analyze(ANSWERS).totals()).isEqualTo(new Totals(8, 3, 1, 0, 3, 1, 1));
     }
 
     @Test
@@ -159,7 +159,7 @@ class FlowStreamTest {
         // 存的结束页是 end_ok，但“不同意”重放会到 end_no，对不上。
         FlowStream.Result result = analyze(List.of(response("abandoned", Map.of(), "end_ok", LONG_AGO)));
 
-        assertThat(result.totals()).isEqualTo(new Totals(1, 0, 1, 0, 0, 0));
+        assertThat(result.totals()).isEqualTo(new Totals(1, 0, 1, 0, 0, 0, 0));
         assertThat(result.nodes().get("block:bc")).isEqualTo(new NodeStat("block", 1, 1, 0, 0, 0, 0));
         assertThat(result.nodes().get("ending:end_no").passed()).isZero();
         assertThat(result.items().get("c1").shown()).isZero();
@@ -172,7 +172,7 @@ class FlowStreamTest {
                 response("in_progress", Map.of(), null, NOW.minusMinutes(29)),
                 response("in_progress", Map.of(), null, NOW.minusMinutes(31))));
 
-        assertThat(result.totals()).isEqualTo(new Totals(2, 0, 0, 1, 1, 0));
+        assertThat(result.totals()).isEqualTo(new Totals(2, 0, 0, 0, 1, 1, 0));
         assertThat(result.activeWindowMinutes()).isEqualTo(30);
     }
 
@@ -180,7 +180,7 @@ class FlowStreamTest {
     void emptyInputGivesZeros() {
         FlowStream.Result result = analyze(List.of());
 
-        assertThat(result.totals()).isEqualTo(new Totals(0, 0, 0, 0, 0, 0));
+        assertThat(result.totals()).isEqualTo(new Totals(0, 0, 0, 0, 0, 0, 0));
         assertThat(result.nodes().get("block:b1").passed()).isZero();
         assertThat(result.transitions()).isEmpty();
     }

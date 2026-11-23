@@ -11,7 +11,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
  * 填写端公开接口的限流（SEC-01），阈值见 application.yml 的 wenqu.public.rate-limit。
- * 开始作答、自动暂存、提交、AI 访谈追问走拦截器；访问密码只数失败次数，在 VerifyGuard 里做。
+ * 开始作答、自动暂存、分组、配额检查、提交、AI 访谈追问走拦截器；访问密码只数失败次数，在 VerifyGuard 里做。
  *
  * <p>阈值按“一个教室共用一个出口 IP”来定：几十个学生同时扫码填写不能被误拦，脚本刷答卷（每分钟成百上千次）才拦。
  */
@@ -62,6 +62,9 @@ public class PublicWebConfig implements WebMvcConfigurer {
         // 走到随机分组时分配（LOG-15）：每人每个随机分组一次，和自动保存共用额度。
         registry.addInterceptor(new PublicRateLimitInterceptor("POST", autosave, busy))
                 .addPathPatterns(PUBLIC + "/sessions/*/assign");
+        // 配额检查（DST-10）：翻过有配额题的页时一次，和自动保存共用额度。
+        registry.addInterceptor(new PublicRateLimitInterceptor("POST", autosave, busy))
+                .addPathPatterns(PUBLIC + "/sessions/*/quota");
         // AI 访谈追问（AI-11）：每次都要调模型，单独计数。
         registry.addInterceptor(new PublicRateLimitInterceptor("POST", interview, "追问太频繁了，可以直接继续作答"))
                 .addPathPatterns(PUBLIC + "/sessions/*/interview");
