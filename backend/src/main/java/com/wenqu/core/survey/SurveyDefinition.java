@@ -36,7 +36,15 @@ public record SurveyDefinition(
     public record Variable(String name, String type, String expr, String label) {
     }
 
-    public record ResearchQuestion(String id, String text) {
+    /** analyses 是预先计划的分析（RES-06），没写时为空列表。 */
+    public record ResearchQuestion(String id, String text, List<PlannedAnalysis> analyses) {
+    }
+
+    /**
+     * 研究问题预先计划的一项分析（RES-06）。type 决定用哪几个字段：
+     * crosstab 用 row、column；compare 用 group、outcome；correlation 用 variables（2～12 个）和 method（auto、pearson、spearman，可省）。
+     */
+    public record PlannedAnalysis(String type, String row, String column, String group, String outcome, List<String> variables, String method) {
     }
 
     public record Block(String id, String title, String visibleIf, boolean shuffleItems, Integer pickItems, List<Item> items) {

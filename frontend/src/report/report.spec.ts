@@ -51,6 +51,20 @@ describe('研究报告', () => {
     expect(filed.rejected).toBe(1)
   })
 
+  it('引用了计划分析的结论归到写下这项分析的研究问题', () => {
+    const withPlan = {
+      ...report,
+      planned: [
+        { rq: 'rq2', type: 'crosstab', resultId: 'crosstab:场景:依赖', error: null, spec: { variables: [] } },
+        { rq: 'rq2', type: 'correlation', resultId: 'correlation:依赖,时长', error: null, spec: { variables: ['依赖', '时长'] } },
+      ],
+    } as unknown as ResearchReport
+    const filed = fileClaims([claim('场景和依赖有关', ['crosstab:场景:依赖']), claim('依赖和时长正相关', ['correlation:时长~依赖'])], withPlan)
+    // 按题目会归到 rq1（“场景”“依赖”都在第一章），按计划归到 rq2
+    expect(filed.byChapter.rq2!.map((c) => c.text)).toEqual(['场景和依赖有关', '依赖和时长正相关'])
+    expect(filed.byChapter.rq1).toBeUndefined()
+  })
+
   it('矩阵题的体检结果包括每一行', () => {
     expect(resultIds(entry('矩阵'), report)).toEqual(['summary:矩阵', 'summary:矩阵.a', 'summary:矩阵.b'])
     expect(resultIds({ ...entry('备注'), resultId: null }, report)).toEqual([])

@@ -228,12 +228,16 @@ public final class VersionDiff {
             }
             String label = text((y != null ? y : x).get("text"));
             String kind = x == null ? "added" : y == null ? "removed" : "changed";
+            boolean plansChanged = x != null && y != null && !Objects.equals(x.get("analyses"), y.get("analyses"));
             String summary = switch (kind) {
                 case "added" -> "新增研究问题";
                 case "removed" -> "删除研究问题";
-                default -> "研究问题改了";
+                default -> plansChanged ? "研究问题的计划分析改了" : "研究问题改了";
             };
-            add(Level.SAFE, "rq", id, label == null ? id : label, kind, summary, "研究问题是分析时的说明，不改变答卷", x != null && y != null ? details(x, y, Set.of("text", "analysisPlan")) : List.of());
+            // RES-06：计划分析改动不影响答卷，但发布时已有答卷的话，报告会把改动后的分析标为“不是预先计划”
+            String reason = plansChanged ? "不改变答卷；如果已经收到答卷，报告会标出改动后的分析不是预先计划的" : "研究问题是分析时的说明，不改变答卷";
+            add(Level.SAFE, "rq", id, label == null ? id : label, kind, summary, reason,
+                    x != null && y != null ? details(x, y, Set.of("text", "analysisPlan", "analyses")) : List.of());
         }
     }
 

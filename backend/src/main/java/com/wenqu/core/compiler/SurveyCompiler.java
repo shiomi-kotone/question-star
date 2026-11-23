@@ -20,6 +20,7 @@ public final class SurveyCompiler {
             new ConstantConditionRule(),
             new AnonymityRule(),
             new ResearchQuestionRule(),
+            new AnalysisPlanRule(),
             new WordingRule(),
             new ProvenanceRule(),
             new RandomizationRule(),

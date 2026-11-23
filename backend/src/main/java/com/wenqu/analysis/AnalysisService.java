@@ -199,7 +199,7 @@ public class AnalysisService {
 
     /** 这个版本用到的量表（按发布时的检查报告），找不到定义的跳过。 */
     @SuppressWarnings("unchecked")
-    private List<ScaleDefinition> usedScales(VersionRow version) {
+    List<ScaleDefinition> usedScales(VersionRow version) {
         Map<String, Object> report = json.map(version.getCheckReport());
         List<ScaleDefinition> used = new ArrayList<>();
         for (Map<String, Object> use : (List<Map<String, Object>>) report.getOrDefault("scales", List.of())) {

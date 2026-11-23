@@ -1,5 +1,6 @@
 import type { Value } from '@/engine/types'
 import type { CodableItem } from './coding'
+import type { PlannedAnalysis } from '@/protocol/survey'
 import { http } from './http'
 import type { Page } from './surveys'
 
@@ -490,6 +491,51 @@ export interface ResearchReport {
   robustness: Record<string, { overall: RobustnessVerdict; scenarios: Array<{ label: string; verdict: RobustnessVerdict }> }>
   /** 开放题编码的频数（RSP-07），只有复核过回答的题；覆盖全部版本的有效答卷，不随范围变化。 */
   coding: Record<string, CodableItem>
+  /** 研究问题的计划分析（RES-06），按研究问题和书写顺序。 */
+  planned: PlannedEntry[]
+  /** 能执行的计划分析，页面原样交给 AI 解读。 */
+  plannedRequests: {
+    crosstabs: Array<{ row: string; column: string }>
+    comparisons: Array<{ group: string; outcome: string }>
+    correlation: { variables: string[]; method?: 'auto' | 'pearson' | 'spearman' } | null
+  }
+}
+
+/** 计划分析是在哪个版本写下的；preregistered 表示那个版本发布前还没有答卷。 */
+export interface PlannedOrigin {
+  declaredIn: number
+  responsesBefore: number
+  preregistered: boolean
+}
+
+/** 报告里的一项计划分析：result 按 type 是交叉分析、组间比较或相关分析的结果；写错或算不出时 result 为 null，原因在 error。 */
+export interface PlannedEntry {
+  rq: string
+  type: PlannedAnalysis['type']
+  key: string
+  resultId: string
+  label: string
+  spec: { row: string | null; column: string | null; group: string | null; outcome: string | null; variables: string[]; method: string | null }
+  origin: PlannedOrigin | null
+  result: CrosstabResult | CompareResult | CorrelationResult | null
+  error: string | null
+}
+
+/** 研究页编辑计划分析时的可选变量（按草稿算）。 */
+export interface PlanVariables {
+  categoricals: PlanVariable[]
+  groups: PlanVariable[]
+  outcomes: PlanVariable[]
+}
+
+export interface PlanVariable {
+  code: string
+  label: string
+  kind: string
+}
+
+export async function getPlanVariables(surveyId: number | string) {
+  return (await http.get<PlanVariables>(`/surveys/${surveyId}/plan-variables`)).data
 }
 
 export async function getReport(surveyId: number | string, scope: AnalysisScope) {

@@ -1,5 +1,6 @@
 import type { InsightClaim } from '@/api/ai'
 import type { ResearchReport, ReportEntry } from '@/api/analysis'
+import { plannedEvidence } from '@/plan/plan'
 
 /** 研究报告（RES-04）的显示规则。分章由后端 ResearchReport 完成，这里只负责 AI 解读归档和说明文字。 */
 
@@ -48,10 +49,17 @@ export function fileClaims(claims: InsightClaim[], report: ResearchReport): File
     }
   }
   const order = report.chapters.map((chapter) => chapter.id)
+  // 引用了计划分析（RES-06）的结论归到写下这项分析的研究问题，优先于按题目归档
+  const planned = plannedEvidence(report.planned ?? [])
   const filed: FiledClaims = { byChapter: {}, other: [], rejected: 0 }
   for (const claim of claims) {
     if (claim.status !== 'verified') {
       filed.rejected++
+      continue
+    }
+    const fromPlan = claim.evidence.map((id) => planned.get(id)).find((id): id is string => !!id && order.includes(id))
+    if (fromPlan) {
+      ;(filed.byChapter[fromPlan] ??= []).push(claim)
       continue
     }
     const chapters = claim.evidence.flatMap(evidenceCodes).map((code) => chapterOf.get(code)).filter((id): id is string => !!id)

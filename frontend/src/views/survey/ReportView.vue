@@ -8,6 +8,7 @@ import StatusBlock from '@/analysis/StatusBlock.vue'
 import { formatCount, formatDateTime } from '@/analysis/format'
 import AiMark from '@/ai/AiMark.vue'
 import { useAiStatus } from '@/ai/useAiStatus'
+import PlannedItem from '@/report/PlannedItem.vue'
 import ReportItem from '@/report/ReportItem.vue'
 import { fileClaims, provenanceLine } from '@/report/report'
 
@@ -28,6 +29,11 @@ const insightBusy = ref(false)
 const insightFailure = ref('')
 const packageBusy = ref(false)
 const packageNote = ref('')
+
+/** 某个研究问题下的计划分析，按书写顺序。 */
+function plannedOf(rq: string) {
+  return (report.value?.planned ?? []).filter((entry) => entry.rq === rq)
+}
 
 const filed = computed(() => (report.value && insight.value ? fileClaims(insight.value.claims, report.value) : null))
 const scope = computed(() => {
@@ -55,7 +61,14 @@ async function interpret() {
   insightBusy.value = true
   insightFailure.value = ''
   try {
-    insight.value = await generateInsights(surveyId, { crosstabs: [], comparisons: [], correlation: null, excludeFlagged: excludeFlagged.value })
+    // 计划分析（RES-06）作为证据一起交给模型，结论能引用到按计划做的检验
+    const planned = report.value?.plannedRequests
+    insight.value = await generateInsights(surveyId, {
+      crosstabs: planned?.crosstabs ?? [],
+      comparisons: planned?.comparisons ?? [],
+      correlation: planned?.correlation ?? null,
+      excludeFlagged: excludeFlagged.value,
+    })
   } catch (cause) {
     insightFailure.value = (cause as ApiError).message
   } finally {
@@ -148,6 +161,9 @@ onMounted(() => void load())
         <p class="kicker sans">研究问题 {{ index + 1 }}</p>
         <h2 :id="`chapter-${chapter.id}`">{{ chapter.text }}</h2>
         <p v-if="chapter.analysisPlan" class="plan sans">分析计划：{{ chapter.analysisPlan }}</p>
+        <div v-if="plannedOf(chapter.id).length" class="planned-list">
+          <PlannedItem v-for="entry in plannedOf(chapter.id)" :key="entry.key" :entry="entry" :report="report" />
+        </div>
         <ul v-if="filed?.byChapter[chapter.id]?.length" class="claims sans">
           <li v-for="claim in filed.byChapter[chapter.id]" :key="claim.text"><AiMark>AI 解读，仅供参考</AiMark>{{ claim.text }}</li>
         </ul>
@@ -278,6 +294,12 @@ h2 {
 .plan {
   margin: 0;
   font-size: var(--text-sm);
+}
+
+.planned-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
 .claims {

@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import FrameworkClassify from '@/ai/FrameworkClassify.vue'
+import { getPlanVariables, type PlanVariables } from '@/api/analysis'
 import type { ApiError } from '@/api/http'
+import PlanEditor from '@/plan/PlanEditor.vue'
 import { allItems, nextId } from '@/editor/operations'
 import { useEditorStore } from '@/stores/editor'
-import type { Item, ResearchQuestion } from '@/protocol/survey'
+import type { Item, PlannedAnalysis, ResearchQuestion } from '@/protocol/survey'
 
-/** 研究问题（RES-01～03）：先写下要回答的问题，再看每道题有没有对应的问题。 */
+/** 研究问题（RES-01～03）：先写下要回答的问题，再看每道题有没有对应的问题。计划分析见 RES-06。 */
 const route = useRoute()
 const store = useEditorStore()
 const surveyId = String(route.params.surveyId)
@@ -17,6 +19,33 @@ const definition = computed(() => store.definition)
 const questions = computed(() => definition.value?.researchQuestions ?? [])
 const items = computed(() => (definition.value ? allItems(definition.value).filter((item) => item.code) : []))
 const isResearch = computed(() => definition.value?.meta.kind === 'research')
+/** 计划分析的可选变量按服务器上的草稿算，自动保存、重新检查后刷新。 */
+const planVariables = shallowRef<PlanVariables | null>(null)
+
+async function loadPlanVariables() {
+  try {
+    planVariables.value = await getPlanVariables(surveyId)
+  } catch {
+    planVariables.value = null
+  }
+}
+
+function planWarnings(question: ResearchQuestion): string[] {
+  return (store.report?.diagnostics ?? [])
+    .filter((entry) => entry.code === 'RES-06' && entry.location.kind === 'rq' && entry.location.id === question.id)
+    .map((entry) => entry.message)
+}
+
+function setAnalyses(id: string, analyses: PlannedAnalysis[]) {
+  store.mutate((draft) => {
+    const question = draft.researchQuestions?.find((candidate) => candidate.id === id)
+    if (!question) return
+    if (analyses.length) question.analyses = analyses
+    else delete question.analyses
+  })
+}
+
+watch(() => store.report, () => void loadPlanVariables())
 
 function itemsOf(question: ResearchQuestion): Item[] {
   return items.value.filter((item) => item.rq?.includes(question.id))
@@ -77,6 +106,7 @@ onMounted(async () => {
   try {
     if (store.surveyId !== surveyId || !store.definition) await store.load(surveyId)
     else await store.runCheck()
+    void loadPlanVariables()
   } catch (cause) {
     failure.value = (cause as ApiError).message
   }
@@ -113,6 +143,13 @@ onBeforeUnmount(() => void store.flush())
           <span>打算怎么分析</span>
           <input :value="question.analysisPlan ?? ''" placeholder="预先写下分析方法，避免看到数据后才决定" @input="updateQuestion(question.id, { analysisPlan: ($event.target as HTMLInputElement).value })" />
         </label>
+        <PlanEditor
+          :analyses="question.analyses ?? []"
+          :variables="planVariables"
+          :warnings="planWarnings(question)"
+          :question-label="question.text || `研究问题 ${index + 1}`"
+          @change="setAnalyses(question.id, $event)"
+        />
       </article>
       <button type="button" class="add sans" @click="addQuestion">添加研究问题</button>
     </section>

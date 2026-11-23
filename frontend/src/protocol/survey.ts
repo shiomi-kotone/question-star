@@ -107,10 +107,17 @@ export interface HiddenField {
   default?: string | number | boolean | null
 }
 
+/** 研究问题下预先计划、可以自动执行的分析（RES-06）。 */
+export type PlannedAnalysis =
+  | { type: 'crosstab'; row: string; column: string }
+  | { type: 'compare'; group: string; outcome: string }
+  | { type: 'correlation'; variables: string[]; method?: 'auto' | 'pearson' | 'spearman' }
+
 export interface ResearchQuestion {
   id: string
   text: string
   analysisPlan?: string
+  analyses?: PlannedAnalysis[]
 }
 
 export interface SurveySettings {

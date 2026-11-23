@@ -685,6 +685,46 @@
         }
       }
     },
+    "plannedAnalysis": {
+      "description": "研究问题下的一项计划分析。变量写变量名；变量能不能用由编译器检查（RES-06）。",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["type", "row", "column"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "const": "crosstab" },
+            "row": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "column": { "type": "string", "minLength": 1, "maxLength": 200 }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["type", "group", "outcome"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "const": "compare" },
+            "group": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "outcome": { "type": "string", "minLength": 1, "maxLength": 200 }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["type", "variables"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "const": "correlation" },
+            "variables": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 12,
+              "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+            },
+            "method": { "enum": ["auto", "pearson", "spearman"] }
+          }
+        }
+      ]
+    },
     "researchQuestion": {
       "description": "这份问卷要回答的问题。题目通过 rq 字段挂靠到这里。",
       "type": "object",
@@ -706,6 +746,14 @@
           "description": "预先写下打算怎么分析。",
           "type": "string",
           "maxLength": 1000
+        },
+        "analyses": {
+          "description": "预先计划、可以自动执行的分析（RES-06）。报告按它执行，并标出是在哪个版本写下的。",
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "$ref": "#/$defs/plannedAnalysis"
+          }
         }
       }
     },

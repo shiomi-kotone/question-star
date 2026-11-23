@@ -1135,6 +1135,8 @@ class SurveyCompilerTest {
         SurveyCompiler.Result result = compileSample();
         assertThat(result.report().diagnostics()).noneMatch(Diagnostic::isError);
         assertThat(result.compiled()).isNotNull();
+        // 样例里 rq1 的计划分析（按年级比较依赖度得分）能执行，不报 RES-06
+        assertThat(result.report().diagnostics()).noneMatch(diagnostic -> diagnostic.code().equals("RES-06"));
     }
 
     @Test

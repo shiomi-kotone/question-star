@@ -45,7 +45,8 @@
     {
       "id": "rq1",
       "text": "不同年级的同学对 AI 的依赖程度是否不同？",
-      "analysisPlan": "年级与依赖度分档做交叉分析和卡方检验"
+      "analysisPlan": "年级与依赖度分档做交叉分析和卡方检验",
+      "analyses": [{ "type": "compare", "group": "年级", "outcome": "依赖度得分" }]
     },
     {
       "id": "rq2",

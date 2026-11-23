@@ -43,7 +43,9 @@ public final class SurveyReader {
                         resultSettings(settings.get("result")), echoSettings(settings.get("echo"))),
                 list(tree.get("hiddenFields"), SurveyReader::hiddenField),
                 list(tree.get("variables"), v -> new Variable(string(v, "name"), string(v, "type"), string(v, "expr"), string(v, "label"))),
-                list(tree.get("researchQuestions"), q -> new ResearchQuestion(string(q, "id"), string(q, "text"))),
+                list(tree.get("researchQuestions"), q -> new ResearchQuestion(string(q, "id"), string(q, "text"),
+                        list(q.get("analyses"), a -> new SurveyDefinition.PlannedAnalysis(string(a, "type"), string(a, "row"), string(a, "column"),
+                                string(a, "group"), string(a, "outcome"), strings(a.get("variables")), string(a, "method"))))),
                 list(tree.get("blocks"), SurveyReader::block),
                 flow(tree.get("flow")),
                 list(tree.get("endings"), e -> new Ending(string(e, "id"), string(e, "title"), string(e, "redirectUrl"))));
