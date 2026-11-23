@@ -116,7 +116,11 @@ public class PurgeService {
     }
 
     private PurgeRecord record(long id, long surveyId, String title, String countsJson, Timestamp createdAt) {
-        Counts counts = json.readValue(countsJson, Counts.class);
+        // 投放模块（DST-10～12）之前的删除记录没有名单和配额两项，按 0 补上再读，否则 Jackson 不接受缺少的基本类型。
+        Map<String, Object> raw = new java.util.LinkedHashMap<>(json.map(countsJson));
+        raw.putIfAbsent("invitees", 0);
+        raw.putIfAbsent("quotas", 0);
+        Counts counts = json.readValue(json.write(raw), Counts.class);
         return new PurgeRecord(id, surveyId, title, JsonColumns.instant(createdAt.toLocalDateTime()), counts, PurgePolicy.deleted(counts),
                 PurgePolicy.kept(counts));
     }
