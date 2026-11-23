@@ -1,6 +1,7 @@
 /** 导出答卷（RPT-01）的参数和文件名，不依赖组件，便于单独测试。 */
 
-export type ExportFormat = 'csv' | 'xlsx'
+/** spss（RPT-02）下载一个 zip：原始值的 CSV 和读取它的 SPSS 语法。 */
+export type ExportFormat = 'csv' | 'xlsx' | 'spss'
 
 export interface ExportOptions {
   format: ExportFormat

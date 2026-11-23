@@ -80,6 +80,7 @@ public class PurgeService {
         jdbc.update("DELETE FROM text_coding WHERE response_id IN (SELECT id FROM response WHERE survey_id = ?)", surveyId);
         jdbc.update("DELETE FROM text_coding_state WHERE response_id IN (SELECT id FROM response WHERE survey_id = ?)", surveyId);
         jdbc.update("DELETE FROM text_code WHERE survey_id = ?", surveyId);
+        jdbc.update("DELETE FROM report_share WHERE survey_id = ?", surveyId);
         jdbc.update("DELETE FROM response WHERE survey_id = ?", surveyId);
         jdbc.update("DELETE FROM distribution WHERE survey_id = ?", surveyId);
         jdbc.update("UPDATE survey SET draft_version_id = NULL, published_version_id = NULL WHERE id = ?", surveyId);

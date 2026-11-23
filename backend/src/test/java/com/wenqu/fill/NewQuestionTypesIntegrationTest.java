@@ -98,6 +98,20 @@ class NewQuestionTypesIntegrationTest {
         String header = csv.lines().findFirst().orElseThrow();
         assertThat(header).contains("专注度", "用途.w", "用途.c", "信息.city", "信息.school", "看重.x", "看重.y", "看重.z");
         assertThat(csv).contains("杭州").contains("1;2");
+
+        // SPSS（RPT-02）：zip 里是 CSV 和语法，语法给矩阵多选的列设了取值标签
+        byte[] zip = send(get(API + "/surveys/" + id + "/exports").param("format", "spss"), null).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray();
+        Map<String, String> entries = new LinkedHashMap<>();
+        try (java.util.zip.ZipInputStream in = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(zip), StandardCharsets.UTF_8)) {
+            for (java.util.zip.ZipEntry entry = in.getNextEntry(); entry != null; entry = in.getNextEntry()) {
+                entries.put(entry.getName(), new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            }
+        }
+        assertThat(entries.keySet()).hasSize(2).anyMatch(name -> name.endsWith(".csv")).anyMatch(name -> name.endsWith(".sps"));
+        String syntax = entries.entrySet().stream().filter(entry -> entry.getKey().endsWith(".sps")).findFirst().orElseThrow().getValue();
+        assertThat(syntax).contains("GET DATA").contains("专注度 F9.1").contains("看重.x F8.0").contains("'查资料'");
+        send(get(API + "/surveys/" + id + "/exports").param("format", "sav"), null).andExpect(status().isUnprocessableEntity());
     }
 
     private static Map<String, Object> answers(Object slider, Object matrix, Object blanks, Object ranking) {

@@ -51,8 +51,12 @@ async function run() {
           <input v-model="format" type="radio" value="csv" />
           <span><strong>CSV</strong>UTF-8 编码，Excel、SPSS、R、Python 都能直接读。</span>
         </label>
+        <label class="option">
+          <input v-model="format" type="radio" value="spss" />
+          <span><strong>SPSS（.sps + .csv）</strong>压缩包里是原始值的数据和一份 SPSS 语法，运行语法就读入数据，变量标签、取值标签都设好了；PSPP 也能用。</span>
+        </label>
       </fieldset>
-      <fieldset>
+      <fieldset v-if="format !== 'spss'">
         <legend>值</legend>
         <label class="option">
           <input v-model="labels" type="radio" :value="false" />

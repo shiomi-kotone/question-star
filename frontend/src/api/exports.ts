@@ -10,7 +10,7 @@ const EXPORT_TIMEOUT = 60000
  * 失败时响应体也是 blob，要读出里面的错误 JSON，所以自己判断状态码，不走拦截器的错误分支。
  */
 export async function downloadExport(surveyId: number | string, options: ExportOptions): Promise<string> {
-  return downloadFile(`/surveys/${surveyId}/exports`, { ...exportParams(options) }, `答卷.${options.format}`)
+  return downloadFile(`/surveys/${surveyId}/exports`, { ...exportParams(options) }, options.format === 'spss' ? '答卷-SPSS.zip' : `答卷.${options.format}`)
 }
 
 /** 取一个文件接口的结果并触发下载，返回文件名。导出答卷和空跑的模拟数据（CHK-18）都用它。 */

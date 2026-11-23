@@ -10,6 +10,8 @@ import AiMark from '@/ai/AiMark.vue'
 import { useAiStatus } from '@/ai/useAiStatus'
 import PlannedItem from '@/report/PlannedItem.vue'
 import ReportItem from '@/report/ReportItem.vue'
+import ShareDialog from '@/report/ShareDialog.vue'
+import { getSharedReport } from '@/api/shares'
 import { fileClaims, provenanceLine } from '@/report/report'
 
 /**
@@ -17,7 +19,11 @@ import { fileClaims, provenanceLine } from '@/report/report'
  * AI 解读按需生成，只把通过数字校验的结论归到对应的研究问题下。打印或存为 PDF 用浏览器完成。
  */
 const route = useRoute()
-const surveyId = String(route.params.surveyId)
+/** 只读分享（RPT-05）时从公开接口读，隐藏 AI 解读和管理操作，只留打印。 */
+const props = defineProps<{ shareToken?: string }>()
+const shared = computed(() => !!props.shareToken)
+const surveyId = String(route.params.surveyId ?? '')
+const shareOpen = ref(false)
 const { ready, reason } = useAiStatus()
 
 const report = shallowRef<ResearchReport | null>(null)
@@ -48,7 +54,7 @@ async function load() {
   failure.value = ''
   insight.value = null
   try {
-    report.value = await getReport(surveyId, { excludeFlagged: excludeFlagged.value })
+    report.value = props.shareToken ? await getSharedReport(props.shareToken) : await getReport(surveyId, { excludeFlagged: excludeFlagged.value })
   } catch (cause) {
     report.value = null
     failure.value = (cause as ApiError).message
@@ -115,15 +121,20 @@ onMounted(() => void load())
         <p v-if="report" class="meta sans">{{ scope }}<template v-if="report.filter"> · 筛选：<span class="mono">{{ report.filter }}</span></template> · 生成于 {{ formatDateTime(report.generatedAt) }}</p>
       </div>
       <div class="actions sans" data-print="hide">
-        <label class="toggle">
-          <input v-model="excludeFlagged" type="checkbox" @change="load" />
-          <span>排除可疑答卷</span>
-        </label>
-        <button type="button" class="button button--ghost" :disabled="!report || packageBusy" @click="downloadReproducible">{{ packageBusy ? '打包中' : '下载可复现包' }}</button>
+        <template v-if="!shared">
+          <label class="toggle">
+            <input v-model="excludeFlagged" type="checkbox" @change="load" />
+            <span>排除可疑答卷</span>
+          </label>
+          <button type="button" class="button button--ghost" :disabled="!report || packageBusy" @click="downloadReproducible">{{ packageBusy ? '打包中' : '下载可复现包' }}</button>
+          <button type="button" class="button button--ghost" :disabled="!report" @click="shareOpen = true">分享只读链接</button>
+        </template>
         <button type="button" class="button button--ink" :disabled="!report" @click="printReport">打印或存为 PDF</button>
       </div>
     </header>
     <p v-if="packageNote" class="note sans" role="status" data-print="hide">{{ packageNote }}</p>
+    <ShareDialog v-if="!shared && report" v-model="shareOpen" :survey-id="surveyId" :exclude-flagged="excludeFlagged" :responses="report.n" />
+    <p v-if="shared" class="note sans">这是一份只读分享的研究报告，只有统计结果，不含原始答卷。</p>
 
     <StatusBlock v-if="failure" kind="error" :message="failure" @retry="load" />
     <StatusBlock v-else-if="loading" kind="loading" />
@@ -137,7 +148,7 @@ onMounted(() => void load())
         <p class="muted sans">统计结果和分析页相同。结论体检的基线固定包含可疑答卷，换条件后有变化的结果在题目下方标出。</p>
       </section>
 
-      <section class="section block" aria-labelledby="ai-title">
+      <section v-if="!shared" class="section block" aria-labelledby="ai-title">
         <div class="ai-head">
           <h2 id="ai-title">AI 解读</h2>
           <div class="ai-action sans" data-print="hide">

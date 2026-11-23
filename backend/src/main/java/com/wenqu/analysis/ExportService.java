@@ -61,25 +61,29 @@ public class ExportService {
 
     public record ExportFile(String filename, String contentType, byte[] content) {}
 
+    /** spss（RPT-02）是一个 zip：原始值的 CSV 加一份读取它并设置标签的 SPSS 语法。 */
     public enum Format {
-        CSV("csv", "text/csv; charset=UTF-8"),
-        XLSX("xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        CSV("csv", "csv", "text/csv; charset=UTF-8"),
+        XLSX("xlsx", "xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+        SPSS("spss", "zip", "application/zip");
 
+        final String key;
         final String extension;
         final String contentType;
 
-        Format(String extension, String contentType) {
+        Format(String key, String extension, String contentType) {
+            this.key = key;
             this.extension = extension;
             this.contentType = contentType;
         }
 
         static Format parse(String text) {
             for (Format format : values()) {
-                if (format.extension.equalsIgnoreCase(text == null ? "" : text.trim())) {
+                if (format.key.equalsIgnoreCase(text == null ? "" : text.trim())) {
                     return format;
                 }
             }
-            throw invalid("导出格式只能是 csv 或 xlsx");
+            throw invalid("导出格式只能是 csv、xlsx 或 spss");
         }
     }
 
@@ -91,10 +95,36 @@ public class ExportService {
         VersionScopes.Scope scope = scopes.resolve(survey, versionId);
         VersionRow version = scope.target();
         SurveyDefinition definition = SurveyReader.read(json.map(version.getDefinition()));
-        ResponseTable.Table table = ResponseTable.build(definition, usedScales(version), rows(surveyId, scope, states), labels);
-        byte[] content = format == Format.CSV ? CsvWriter.write(table) : XlsxWriter.write(table);
-        String filename = safeName(survey.getTitle()) + "-答卷-" + LocalDate.now().format(FILE_DATE) + "." + format.extension;
+        // SPSS 用原始值，文字标签写进语法里的取值标签
+        ResponseTable.Table table = ResponseTable.build(definition, usedScales(version), rows(surveyId, scope, states), labels && format != Format.SPSS);
+        String base = safeName(survey.getTitle()) + "-答卷-" + LocalDate.now().format(FILE_DATE);
+        byte[] content = switch (format) {
+            case CSV -> CsvWriter.write(table);
+            case XLSX -> XlsxWriter.write(table);
+            case SPSS -> spssPackage(table, base, survey.getTitle());
+        };
+        String filename = base + (format == Format.SPSS ? "-SPSS." : ".") + format.extension;
         return new ExportFile(filename, format.contentType, content);
+    }
+
+    private static byte[] spssPackage(ResponseTable.Table table, String base, String title) {
+        String dataFile = base + ".csv";
+        String syntax = com.wenqu.core.export.SpssSyntax.write(table, dataFile, title).syntax();
+        try (java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+             java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(bytes, java.nio.charset.StandardCharsets.UTF_8)) {
+            zip.putNextEntry(new java.util.zip.ZipEntry(dataFile));
+            zip.write(CsvWriter.write(table));
+            zip.closeEntry();
+            zip.putNextEntry(new java.util.zip.ZipEntry(base + ".sps"));
+            // SPSS 读 UTF-8 语法时认 BOM
+            zip.write(new byte[] {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF});
+            zip.write(syntax.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            zip.closeEntry();
+            zip.finish();
+            return bytes.toByteArray();
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     static List<String> states(String text) {

@@ -76,6 +76,7 @@ const router = createRouter({
     },
     { path: '/f/:code', name: 'fill', component: () => import('@/views/fill/FillView.vue') },
     { path: '/receipt', name: 'receipt', component: () => import('@/views/receipt/ReceiptView.vue') },
+    { path: '/share/:token', name: 'share', component: () => import('@/views/share/SharedReportView.vue') },
     { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFoundView.vue') },
   ],
 })
