@@ -211,7 +211,7 @@ public final class ResultBuilder {
     private static Map<String, Item> surveyItemsOf(SurveyDefinition survey, ScaleDefinition scale) {
         Map<String, Item> items = new HashMap<>();
         survey.blocks().forEach(block -> block.items().forEach(item -> {
-            if (item.origin().isScale() && scale.id().equals(item.origin().scaleId())) {
+            if (item.origin().isScaleItem() && scale.id().equals(item.origin().scaleId())) {
                 items.putIfAbsent(item.origin().itemId(), item);
             }
         }));

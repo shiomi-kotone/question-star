@@ -113,7 +113,8 @@ public final class SurveyReader {
                 strings(item.get("tags")),
                 strings(item.get("rq")),
                 new Origin(origin.isEmpty() ? "self" : string(origin, "type"), string(origin, "draftHash"), string(origin, "scaleId"),
-                        string(origin, "scaleVersion"), string(origin, "itemId"), string(origin, "textHash")));
+                        string(origin, "scaleVersion"), string(origin, "itemId"), string(origin, "textHash"), string(origin, "part"),
+                        string(origin, "promptId")));
     }
 
     private static Jump jump(Map<String, Object> jump) {

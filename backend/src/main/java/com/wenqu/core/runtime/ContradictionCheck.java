@@ -35,7 +35,7 @@ public final class ContradictionCheck {
             for (SurveyDefinition.Block block : survey.blocks()) {
                 for (Item item : block.items()) {
                     SurveyDefinition.Origin origin = item.origin();
-                    if (origin != null && origin.isScale() && scale.id().equals(origin.scaleId()) && scale.version().equals(origin.scaleVersion())) {
+                    if (origin != null && origin.isScaleItem() && scale.id().equals(origin.scaleId()) && scale.version().equals(origin.scaleVersion())) {
                         byScaleItem.put(origin.itemId(), item);
                     }
                 }

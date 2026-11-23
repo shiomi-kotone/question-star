@@ -52,6 +52,8 @@ BROOKE_1996 = (
     "Brooke, J. (1996). SUS: A \"quick and dirty\" usability scale. In P. W. Jordan, B. Thomas, B. A. Weerdmeester, & "
     "I. L. McClelland (Eds.), Usability Evaluation in Industry (pp. 189-194). Taylor & Francis."
 )
+# 条款第 4 条要求印制分发时注明的署名，原话见 terms.html
+RAND_CREDIT_LINE = "Developed at RAND as part of the Medical Outcomes Study."
 RAND_CREDIT = (
     "Hays, R. D., Sherbourne, C. D., & Mazel, R. M. (1993). The RAND 36-Item Health Survey 1.0. Health Economics, 2(3), 217-227. "
     "Developed at RAND as part of the Medical Outcomes Study."
@@ -376,9 +378,15 @@ def build_rand() -> None:
     build_rand_json(questions, raw)
 
 
+# 只影响排版、不分段的行内标签。RAND 页面用 <strong> 强调题目里的关键词（如 now、past 4 weeks），
+# 先去掉这些标签再切分，否则一道题会被切成几段；原文里的空格照旧保留。
+INLINE_TAGS = re.compile(r"</?(strong|b|em|i|u|span|a|sup|sub)\b[^>]*>", re.I)
+
+
 def parse_rand(markup: str) -> dict[int, dict]:
-    """问卷有两种排版：题目下面列“1 - 选项”，或者一组题共用表头、每题下面只有数字。"""
-    tokens = cells(markup)
+    """问卷有两种排版：题目下面列“1 - 选项”，或者一组题共用表头、每题下面只有数字。
+    原文的加粗强调不保留（题目文字是纯文本），词句逐字不变。"""
+    tokens = cells(INLINE_TAGS.sub("", markup))
     start = next((i for i, token in enumerate(tokens) if token.startswith("Choose one option")), None)
     if start is None:
         raise SystemExit("保存的 RAND 页面里找不到问卷开头，请确认保存的是问卷页。")
@@ -386,19 +394,26 @@ def parse_rand(markup: str) -> dict[int, dict]:
     current = None
     matrix: list[str] | None = None
     pending: list[str] = []
+    # 共用表头的一组题前面有指导语（一句或两句），这组题离开它意思不完整，逐字保留下来
+    prompt_parts: list[str] = []
+    prompt: str | None = None
     for token in tokens[start + 1:]:
         heading = re.fullmatch(r"(\d{1,2})\.\s+(.+)", token)
         if heading and 1 <= int(heading.group(1)) <= 36:
             if pending:
                 matrix, pending = pending, []
+            if prompt_parts:
+                prompt, prompt_parts = " ".join(prompt_parts), []
             current = int(heading.group(1))
-            questions[current] = {"text": heading.group(2).strip(), "labels": [], "matrix": matrix}
+            questions[current] = {"text": heading.group(2).strip(), "labels": [], "matrix": matrix, "prompt": prompt}
             continue
         option = re.fullmatch(r"(\d)\s*-\s*(.+)", token)
         if option and current is not None:
             questions[current]["labels"].append(option.group(2).strip())
             questions[current]["matrix"] = None
+            questions[current]["prompt"] = None
             matrix = None
+            prompt = None
             continue
         if re.fullmatch(r"\d", token):
             continue
@@ -406,6 +421,8 @@ def parse_rand(markup: str) -> dict[int, dict]:
             break
         if token.endswith((".", "?", ":")):
             matrix, pending = None, []
+            prompt_parts.append(token)
+            prompt = None
             continue
         pending.append(token)
     if sorted(questions) != list(range(1, 37)):
@@ -444,6 +461,15 @@ def build_rand_json(questions: dict[int, dict], raw: bytes) -> None:
         for identifier, zh, en, _, alpha in RAND_SCALES
     ]
     dimensions.append({"id": "health_change", "name": {"zh": "健康变化", "en": "Health change"}})
+    prompts: list[dict] = []
+    for number in range(1, 37):
+        text = questions[number]["prompt"]
+        if text is None:
+            continue
+        if prompts and prompts[-1]["text"]["en"] == text and prompts[-1]["items"][-1] == f"q{number - 1}":
+            prompts[-1]["items"].append(f"q{number}")
+        else:
+            prompts.append({"id": f"p{len(prompts) + 1}", "text": {"en": text}, "items": [f"q{number}"]})
     data = {
         "schemaVersion": "1.0",
         "id": "rand-sf36",
@@ -459,6 +485,7 @@ def build_rand_json(questions: dict[int, dict], raw: bytes) -> None:
             "terms": "按 RAND 条款使用：修改要明确标注；翻译和使用后果由使用者负责；印制分发时注明由 RAND 在 Medical Outcomes Study 中开发。",
             "url": RAND_TERMS,
             "checkedAt": TODAY,
+            "creditLine": RAND_CREDIT_LINE,
         },
         "audience": {"sensitivity": "clinical", "feedbackAllowed": False},
         "transcription": {
@@ -470,6 +497,7 @@ def build_rand_json(questions: dict[int, dict], raw: bytes) -> None:
         "responseScales": scales,
         "dimensions": dimensions,
         "items": items,
+        "prompts": prompts,
         "scoring": {"scores": [
             {
                 "id": identifier,

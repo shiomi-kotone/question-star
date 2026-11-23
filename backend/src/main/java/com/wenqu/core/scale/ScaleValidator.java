@@ -24,6 +24,7 @@ public final class ScaleValidator {
         checkUnique("分数", scale.scoresOrEmpty(), Score::id, issues);
         checkResponseScales(scale, issues);
         checkItems(scale, issues);
+        checkPrompts(scale, issues);
         checkScores(scale, issues);
         return issues;
     }
@@ -75,6 +76,21 @@ public final class ScaleValidator {
                 issues.add(Issue.error("SCALE_UNKNOWN_RESPONSE", "题目 " + item.id() + " 引用了不存在的选项组 " + item.responseScale()));
             } else if (item.isReverse() && responseScale.options().stream().anyMatch(Option::isRecoded)) {
                 issues.add(Issue.warning("SCALE_DOUBLE_REVERSE", "题目 " + item.id() + " 标了反向，选项组又重新编码，请确认没有反向两次"));
+            }
+        }
+    }
+
+    /** 题组指导语只能管存在的题，同一道题只能有一条指导语。 */
+    private void checkPrompts(ScaleDefinition scale, List<Issue> issues) {
+        Set<String> items = scale.itemsOrEmpty().stream().map(Item::id).collect(Collectors.toSet());
+        Set<String> covered = new java.util.HashSet<>();
+        for (ScaleDefinition.Prompt prompt : scale.promptsOrEmpty()) {
+            for (String itemId : prompt.items()) {
+                if (!items.contains(itemId)) {
+                    issues.add(Issue.error("SCALE_UNKNOWN_ITEM", "指导语 " + prompt.id() + " 引用了不存在的题目 " + itemId));
+                } else if (!covered.add(itemId)) {
+                    issues.add(Issue.error("SCALE_PROMPT_OVERLAP", "题目 " + itemId + " 有不止一条指导语"));
+                }
             }
         }
     }

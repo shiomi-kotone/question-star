@@ -250,4 +250,50 @@ class ScaleIntegrityRuleTest {
                 .allMatch(diagnostic -> diagnostic.severity() == Diagnostic.Severity.ERROR);
         assertThat(report.canPublish()).isFalse();
     }
+
+    // ---------- 题组指导语和署名 ----------
+
+    /** 测试量表加上指导语（管 q2、q3）和条款要求的署名。 */
+    @SuppressWarnings("unchecked")
+    private static ScaleCatalog promptedCatalog() {
+        Map<String, Object> tree = (Map<String, Object>) JSON.readValue(SCALE, Map.class);
+        tree.put("prompts", List.of(Map.of("id", "p1", "text", Map.of("zh", "测试指导语"), "items", List.of("q2", "q3"))));
+        ((Map<String, Object>) tree.get("license")).put("creditLine", "测试署名");
+        return catalog(JSON.convertValue(tree, ScaleDefinition.class));
+    }
+
+    private static String note(int index, String part, String promptId, String title) {
+        String prompt = promptId == null ? "" : ", \"promptId\": \"" + promptId + "\"";
+        return """
+                {"id": "n%d", "type": "note", "title": "%s",
+                 "origin": {"type": "scale", "scaleId": "t-scale", "scaleVersion": "1", "part": "%s"%s}}""".formatted(index, title, part, prompt);
+    }
+
+    @Test
+    void promptBeforeItsItemsAndCreditKeepTheScaleIntact() {
+        CompileReport report = compile(List.of(q1(), note(1, "prompt", "p1", "测试指导语"), q2(), q3(), note(2, "credit", null, "测试署名")), promptedCatalog());
+        assertThat(report.scales()).singleElement().satisfies(use -> assertThat(use.status()).isEqualTo("intact"));
+        assertThat(diagnostics(report, "SCL-05")).isEmpty();
+        assertThat(diagnostics(report, "SCL-07")).isEmpty();
+    }
+
+    @Test
+    void missingChangedOrMisplacedPromptDegradesTheScale() {
+        assertDegraded(compile(List.of(q1(), q2(), q3(), note(2, "credit", null, "测试署名")), promptedCatalog()), "题目 q2～q3 前面缺少原文的指导语");
+        assertDegraded(compile(List.of(q1(), note(1, "prompt", "p1", "改过的指导语"), q2(), q3(), note(2, "credit", null, "测试署名")), promptedCatalog()),
+                "指导语被修改了");
+        assertDegraded(compile(List.of(q1(), q2(), note(1, "prompt", "p1", "测试指导语"), q3(), note(2, "credit", null, "测试署名")), promptedCatalog()),
+                "没有放在这组题前面");
+    }
+
+    @Test
+    void missingCreditOnlyWarns() {
+        CompileReport report = compile(List.of(q1(), note(1, "prompt", "p1", "测试指导语"), q2(), q3()), promptedCatalog());
+        assertThat(report.scales()).singleElement().satisfies(use -> assertThat(use.status()).isEqualTo("intact"));
+        assertThat(diagnostics(report, "SCL-07")).singleElement().satisfies(diagnostic -> {
+            assertThat(diagnostic.severity()).isEqualTo(Diagnostic.Severity.WARNING);
+            assertThat(diagnostic.message()).contains("测试署名");
+        });
+        assertThat(report.canPublish()).isTrue();
+    }
 }

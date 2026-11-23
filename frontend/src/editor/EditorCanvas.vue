@@ -111,7 +111,7 @@ function pad(number: number) {
 
 function badges(item: Item): string[] {
   const list: string[] = []
-  if (item.origin?.type === 'scale') list.push('量表原题')
+  if (item.origin?.type === 'scale') list.push(item.origin.part === 'prompt' ? '量表指导语' : item.origin.part === 'credit' ? '量表署名' : '量表原题')
   if (item.visibleIf) list.push('有显示条件')
   if (item.jumps?.length) list.push(`跳转 ${item.jumps.length} 条`)
   if (item.tags?.includes('attention-check')) list.push('注意力题')

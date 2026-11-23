@@ -35,7 +35,7 @@ final class EchoSettingsRule implements CheckRule {
                 context.error("FIL-16", "“" + title + "”不能放进回声：回声只汇总选择题和量表题，不展示文字答案", location);
             } else if (item.hasTag("attention-check")) {
                 context.error("FIL-16", "“" + title + "”是注意力检查题，放进回声会暴露正确答案", location);
-            } else if (item.origin().isScale() && context.options.scales().find(item.origin().scaleId(), item.origin().scaleVersion())
+            } else if (item.origin().isScaleItem() && context.options.scales().find(item.origin().scaleId(), item.origin().scaleVersion())
                     .map(scale -> !scale.allowsFeedback()).orElse(false)) {
                 context.error("FIL-16", "“" + title + "”来自不允许向填写者反馈结果的量表（比如临床量表），不能放进回声", location);
             }

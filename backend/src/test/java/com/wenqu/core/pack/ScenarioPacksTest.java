@@ -247,6 +247,6 @@ class ScenarioPacksTest {
 
     private static ScaleDefinition scale(String id, boolean feedbackAllowed) {
         return new ScaleDefinition("1.0", id, "1", "instrument", true, Map.of("zh", feedbackAllowed ? "开放测试量表" : "临床测试量表"), null,
-                null, new ScaleDefinition.Audience(feedbackAllowed ? "neutral" : "clinical", feedbackAllowed), null, List.of(), List.of(), List.of(), null);
+                null, new ScaleDefinition.Audience(feedbackAllowed ? "neutral" : "clinical", feedbackAllowed), null, List.of(), List.of(), List.of(), null, null);
     }
 }

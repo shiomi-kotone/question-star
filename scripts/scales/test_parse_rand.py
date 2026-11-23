@@ -11,9 +11,11 @@ from build_scales import parse_rand  # noqa: E402
 
 def page() -> str:
     parts = ["<main><p>Choose one option for each questionnaire item.</p>"]
-    for number in (1, 2):
-        parts.append(f"<p>{number}. Listed question {number}</p>")
-        parts += [f"<p>{value} - Choice {value}</p>" for value in range(1, 6)]
+    parts.append("<p>1. Listed question 1</p>")
+    parts += [f"<p>{value} - Choice {value}</p>" for value in range(1, 6)]
+    # 真实页面用 <strong> 强调关键词，一道题在同一段里
+    parts.append("<p class=\"question\">2. <strong>Bold part</strong>, then plain <strong>word</strong>?</p>")
+    parts += [f"<p>{value} - Choice {value}</p>" for value in range(1, 6)]
     parts.append("<p>Intro sentence about the following items?</p><table><tr><td></td><td>Head A</td><td>Head B, more</td><td>Head C</td></tr>")
     for number in range(3, 13):
         parts.append(f"<tr><td>{number}. Matrix question {number}</td><td>1</td><td>2</td><td>3</td></tr>")
@@ -48,6 +50,14 @@ def main() -> None:
     assert questions[32]["matrix"] is None and len(questions[32]["labels"]) == 5
     assert questions[36]["matrix"] == [f"Truth {i}" for i in range(5)]
     assert questions[36]["text"] == "Truth question 36"
+    assert questions[2]["text"] == "Bold part, then plain word?" and len(questions[2]["labels"]) == 5
+    # 指导语：共用表头的题组带上前面的说明，单独列选项的题没有
+    assert questions[1]["prompt"] is None and questions[2]["prompt"] is None
+    assert questions[3]["prompt"] == "Intro sentence about the following items?" and questions[12]["prompt"] == questions[3]["prompt"]
+    assert questions[13]["prompt"] == "Second intro about problems:" and questions[19]["prompt"] == questions[13]["prompt"]
+    assert questions[20]["prompt"] is None and questions[22]["prompt"] is None
+    assert questions[23]["prompt"] == "How much of the time during the past 4 weeks..."
+    assert questions[32]["prompt"] is None and questions[33]["prompt"] == "How TRUE or FALSE is each statement."
     print("通过")
 
 

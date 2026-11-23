@@ -35,6 +35,31 @@ function scale(overrides: Partial<ScaleDefinition> = {}): ScaleDefinition {
 const hashes = { q1: 'hash-1', q2: 'hash-2' }
 
 describe('插入量表', () => {
+  it('题组指导语放在它管的第一道题前面，署名放在末尾，都带量表来源', () => {
+    const definition = createDefinition('测试', 'survey')
+    const withPrompt = scale({
+      items: [
+        { id: 'q1', text: { en: 'Alone' }, dimension: 'd', responseScale: 'agree' },
+        { id: 'q2', text: { en: 'Grouped A' }, dimension: 'd', responseScale: 'agree' },
+        { id: 'q3', text: { en: 'Grouped B' }, dimension: 'd', responseScale: 'agree' },
+      ],
+      prompts: [{ id: 'p1', text: { en: 'During the past 4 weeks...' }, items: ['q2', 'q3'] }],
+      license: { category: 'terms_required', usage: 'embed', publicRepoAllowed: false, checkedAt: '2026-11-23', creditLine: 'Developed at RAND.' },
+    })
+    const items = insertScale(definition, withPrompt, { q1: 'h1', q2: 'h2', q3: 'h3' }).items
+    expect(items.map((item) => [item.type, item.title])).toEqual([
+      ['single_choice', 'Alone'],
+      ['note', 'During the past 4 weeks...'],
+      ['single_choice', 'Grouped A'],
+      ['single_choice', 'Grouped B'],
+      ['note', 'Developed at RAND.'],
+    ])
+    expect(items[1]!.origin).toEqual({ type: 'scale', scaleId: 'demo-scale', scaleVersion: '2', part: 'prompt', promptId: 'p1' })
+    expect(items[4]!.origin).toEqual({ type: 'scale', scaleId: 'demo-scale', scaleVersion: '2', part: 'credit' })
+    // 说明文字不占变量名
+    expect(items[1]!.code).toBeUndefined()
+  })
+
   it('在结束节点之前新增题组，标题用量表名称', () => {
     const definition = createDefinition('测试', 'survey')
     const block = insertScale(definition, scale(), hashes)

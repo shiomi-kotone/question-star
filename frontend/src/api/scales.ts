@@ -81,6 +81,8 @@ export interface ScaleDefinition {
     terms?: string
     url?: string
     checkedAt: string
+    /** 条款要求向填写者展示的署名，插入问卷时放在题组末尾。 */
+    creditLine?: string
   }
   audience: { sensitivity: 'neutral' | 'clinical'; feedbackAllowed: boolean }
   transcription?: { status: 'verified' | 'pending' | 'not_applicable'; sourceDocument?: string; verifiedBy?: string; verifiedAt?: string }
@@ -89,6 +91,8 @@ export interface ScaleDefinition {
   items?: ScaleItem[]
   scoring?: { scores: ScaleScore[] }
   sections?: Array<{ id: string; title: string; purpose?: string; dimensions?: string[] }>
+  /** 题组指导语：原文里放在 items 这几题前面的说明，逐字取自原文。 */
+  prompts?: Array<{ id: string; text: LocalText; items: string[] }>
 }
 
 export interface ScaleDetail {

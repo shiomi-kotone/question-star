@@ -35,7 +35,7 @@ class EchoSettingsRuleTest {
     }
 
     private static final ScaleDefinition CLINICAL = new ScaleDefinition("1.0", "t-clinical", "1", "instrument", true, Map.of("zh", "临床测试量表"), null,
-            null, new ScaleDefinition.Audience("clinical", false), null, List.of(), List.of(), List.of(), null);
+            null, new ScaleDefinition.Audience("clinical", false), null, List.of(), List.of(), List.of(), null, null);
     private static final ScaleCatalog CATALOG = (id, version) -> Optional.ofNullable(id.equals("t-clinical") ? CLINICAL : null);
 
     @SuppressWarnings("unchecked")

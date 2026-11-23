@@ -1,4 +1,4 @@
-// 用 JSON Schema 校验 protocol/samples 和 data/scales/public 里的数据。
+// 用 JSON Schema 校验 protocol/samples、data/scales/public 和本机的 data/scales/restricted（不进仓库，有就查）里的数据。
 import { readdirSync, readFileSync, existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -25,6 +25,7 @@ const listJson = (folder) =>
 const targets = [
   ...listJson(join(root, 'protocol', 'samples')).map((path) => ({ path, kind: path.includes('scale-') ? 'scale' : 'survey' })),
   ...listJson(join(root, 'data', 'scales', 'public')).map((path) => ({ path, kind: 'scale' })),
+  ...listJson(join(root, 'data', 'scales', 'restricted')).map((path) => ({ path, kind: 'scale' })),
   ...listJson(join(root, 'backend', 'src', 'test', 'resources', 'scales')).map((path) => ({ path, kind: 'scale' })),
 ]
 

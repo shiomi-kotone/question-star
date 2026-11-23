@@ -86,9 +86,15 @@ public record SurveyDefinition(
     }
 
     /** scaleId、scaleVersion、itemId、textHash 只有成熟量表的题目才有，draftHash 只有 AI 草拟题才有。 */
-    public record Origin(String type, String draftHash, String scaleId, String scaleVersion, String itemId, String textHash) {
+    /** part 只用在量表附带的说明文字上：prompt 是题组指导语（promptId 是量表里的编号），credit 是条款要求的署名。 */
+    public record Origin(String type, String draftHash, String scaleId, String scaleVersion, String itemId, String textHash, String part, String promptId) {
         public boolean isScale() {
             return "scale".equals(type);
+        }
+
+        /** 量表的题目本身（不是附带的说明文字）。 */
+        public boolean isScaleItem() {
+            return isScale() && part == null;
         }
     }
 

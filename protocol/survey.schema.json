@@ -793,6 +793,37 @@
           }
         },
         {
+          "description": "量表附带的说明文字：题组指导语（part 为 prompt，promptId 是量表里的编号）或条款要求的署名（part 为 credit）。只用在说明文字上。",
+          "type": "object",
+          "required": [
+            "type",
+            "scaleId",
+            "scaleVersion",
+            "part"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "scale"
+            },
+            "scaleId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "scaleVersion": {
+              "type": "string",
+              "minLength": 1
+            },
+            "part": {
+              "enum": ["prompt", "credit"]
+            },
+            "promptId": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
           "type": "object",
           "required": [
             "type",

@@ -20,7 +20,8 @@ public record ScaleDefinition(
         List<ResponseScale> responseScales,
         List<Dimension> dimensions,
         List<Item> items,
-        Scoring scoring) {
+        Scoring scoring,
+        List<Prompt> prompts) {
 
     public boolean isDemo() {
         return Boolean.TRUE.equals(demo);
@@ -49,12 +50,21 @@ public record ScaleDefinition(
         return items == null ? List.of() : items;
     }
 
+    public List<Prompt> promptsOrEmpty() {
+        return prompts == null ? List.of() : prompts;
+    }
+
     public List<Score> scoresOrEmpty() {
         return scoring == null || scoring.scores() == null ? List.of() : scoring.scores();
     }
 
+    /** creditLine 是条款要求向填写者展示的署名，没有时为 null。 */
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record License(String category, String usage, boolean publicRepoAllowed) {}
+    public record License(String category, String usage, boolean publicRepoAllowed, String creditLine) {}
+
+    /** 题组指导语：原文里放在 items 这几题前面的说明，逐字取自原文。 */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Prompt(String id, Map<String, String> text, List<String> items) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Audience(String sensitivity, boolean feedbackAllowed) {}

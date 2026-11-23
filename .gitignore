@@ -24,3 +24,6 @@ data/scales/restricted/*
 .DS_Store
 Thumbs.db
 .claude/settings.local.json
+
+# Python
+__pycache__/

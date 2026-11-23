@@ -42,7 +42,11 @@ function choicesOf(scale: ScaleDefinition, item: ScaleItem): Choice[] {
   }))
 }
 
-/** 在结束节点之前新增一个题组，题目原样来自量表，origin 用于发布前核对原文。 */
+/**
+ * 在结束节点之前新增一个题组，题目原样来自量表，origin 用于发布前核对原文。
+ * 题组指导语作为说明文字放在它管的第一道题前面，条款要求的署名放在末尾；两者都带 origin.part，
+ * 编译器会核对它们没被删改（SCL-05、SCL-07）。
+ */
 export function insertScale(definition: SurveyDefinition, scale: ScaleDefinition, textHashes: Record<string, string>): Block {
   assertInsertable(definition, scale, textHashes)
   const taken = new Set<string>([
@@ -52,7 +56,14 @@ export function insertScale(definition: SurveyDefinition, scale: ScaleDefinition
   ])
   const prefix = codePrefix(scale)
   const block = addBlock(definition, localText(scale.name))
+  const origin = { type: 'scale', scaleId: scale.id, scaleVersion: scale.version }
+  const placed = new Set<string>()
   for (const item of scale.items ?? []) {
+    const prompt = scale.prompts?.find((candidate) => candidate.items.includes(item.id))
+    if (prompt && !placed.has(prompt.id)) {
+      placed.add(prompt.id)
+      addItem(definition, block.id, { type: 'note', title: localText(prompt.text), props: {}, origin: { ...origin, part: 'prompt', promptId: prompt.id } }, undefined, false)
+    }
     const created = addItem(definition, block.id, {
       type: 'single_choice',
       title: localText(item.text),
@@ -61,6 +72,9 @@ export function insertScale(definition: SurveyDefinition, scale: ScaleDefinition
       origin: { type: 'scale', scaleId: scale.id, scaleVersion: scale.version, itemId: item.id, textHash: textHashes[item.id] },
     })
     created.code = uniqueCode(`${prefix}_${item.id}`, taken)
+  }
+  if (scale.license.creditLine) {
+    addItem(definition, block.id, { type: 'note', title: scale.license.creditLine, props: {}, origin: { ...origin, part: 'credit' } }, undefined, false)
   }
   return block
 }

@@ -60,7 +60,7 @@ public final class ScaleUsageAnalyzer {
         Map<String, String> codeByScaleItem = new HashMap<>();
         for (SurveyDefinition.Block block : survey.blocks()) {
             for (Item item : block.items()) {
-                if (item.origin().isScale() && scale.id().equals(item.origin().scaleId()) && item.code() != null) {
+                if (item.origin().isScaleItem() && scale.id().equals(item.origin().scaleId()) && item.code() != null) {
                     codeByScaleItem.put(item.origin().itemId(), item.code());
                 }
             }
