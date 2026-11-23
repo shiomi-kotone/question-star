@@ -389,6 +389,11 @@ export async function invalidateResponse(responseId: number | string) {
   await http.post(`/responses/${responseId}/invalidate`)
 }
 
+/** 答卷批量操作（RSP-06）：changed 是真的改了的份数，skipped 是状态不能这样改的份数。 */
+export async function batchResponses(surveyId: number | string, action: 'invalidate' | 'restore', ids: number[]) {
+  return (await http.post<{ changed: number; skipped: number }>(`/surveys/${surveyId}/responses/batch`, { action, ids })).data
+}
+
 export async function restoreResponse(responseId: number | string) {
   await http.post(`/responses/${responseId}/restore`)
 }

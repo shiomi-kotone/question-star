@@ -9,7 +9,8 @@ import { blockLabel, buildAnswerList, describeAssignments, endingLabel, rawAnswe
 import { formatDateTime, formatDuration, MISSING } from '@/analysis/format'
 import { responseStateFilters, responseStateLabels } from '@/analysis/labels'
 import { qualityLabel, qualityNote } from '@/analysis/quality'
-import { getResponse, invalidateResponse, listResponses, restoreResponse, type ResponseDetail, type ResponseSummary } from '@/api/analysis'
+import { batchResponses, getResponse, invalidateResponse, listResponses, restoreResponse, type ResponseDetail, type ResponseSummary } from '@/api/analysis'
+import UiDialog from '@/components/ui/UiDialog.vue'
 import type { ApiError } from '@/api/http'
 import UiDrawer from '@/components/ui/UiDrawer.vue'
 import { getDraft, type Page } from '@/api/surveys'
@@ -36,6 +37,48 @@ const definition = shallowRef<SurveyDefinition | null>(null)
 const definitionMissing = ref(false)
 const changing = ref(false)
 const changeError = ref('')
+/** 批量操作（RSP-06）：选中的答卷编号，跨页保留，换状态筛选时清空。 */
+const selected = ref<Set<number>>(new Set())
+const batchOpen = ref(false)
+const batchBusy = ref(false)
+const batchNote = ref('')
+const pageIds = computed(() => list.value?.items.map((row) => row.id) ?? [])
+const allOnPage = computed(() => pageIds.value.length > 0 && pageIds.value.every((id) => selected.value.has(id)))
+const poorOnPage = computed(() => list.value?.items.filter((row) => row.quality?.level === 'poor').map((row) => row.id) ?? [])
+
+function toggleRow(id: number, checked: boolean) {
+  const next = new Set(selected.value)
+  if (checked) next.add(id)
+  else next.delete(id)
+  selected.value = next
+}
+
+function togglePage(checked: boolean) {
+  const next = new Set(selected.value)
+  pageIds.value.forEach((id) => (checked ? next.add(id) : next.delete(id)))
+  selected.value = next
+}
+
+function selectPoor() {
+  selected.value = new Set([...selected.value, ...poorOnPage.value])
+}
+
+async function runBatch(action: 'invalidate' | 'restore') {
+  batchBusy.value = true
+  batchNote.value = ''
+  try {
+    const result = await batchResponses(surveyId, action, [...selected.value])
+    const verb = action === 'invalidate' ? '标记无效' : '恢复'
+    batchNote.value = result.skipped ? `已${verb} ${result.changed} 份，${result.skipped} 份当前状态不能${verb}，没有改动。` : `已${verb} ${result.changed} 份。`
+    selected.value = new Set()
+    batchOpen.value = false
+    await load()
+  } catch (cause) {
+    batchNote.value = (cause as ApiError).message
+  } finally {
+    batchBusy.value = false
+  }
+}
 let openedId: number | null = null
 let latestDetail = 0
 
@@ -84,6 +127,7 @@ async function load() {
 function setState(value: string) {
   state.value = value
   page.value = 1
+  selected.value = new Set()
   void load()
 }
 
@@ -180,10 +224,30 @@ onMounted(() => void load())
       </StatusBlock>
 
       <section v-else class="section list" :aria-busy="loading">
+        <div class="batch sans" role="group" aria-label="批量操作">
+          <template v-if="selected.size">
+            <span>已选 <span class="mono">{{ selected.size }}</span> 份</span>
+            <button type="button" class="button button--ghost" @click="batchOpen = true">标记无效</button>
+            <button type="button" class="button button--ghost" :disabled="batchBusy" @click="runBatch('restore')">恢复</button>
+            <button type="button" class="link" @click="selected = new Set()">取消选择</button>
+          </template>
+          <span v-else class="hint">勾选答卷可以批量标记无效或恢复。</span>
+          <button v-if="poorOnPage.length" type="button" class="link" @click="selectPoor">选中本页高度存疑的 {{ poorOnPage.length }} 份</button>
+          <span v-if="batchNote" class="note" role="status">{{ batchNote }}</span>
+        </div>
+        <UiDialog v-model="batchOpen" title="批量标记无效" :close-on-scrim="false">
+          <p>把选中的 {{ selected.size }} 份答卷标记为无效？无效答卷不计入统计和导出，随时可以恢复。已经无效或还没完成的会跳过。</p>
+          <template #footer>
+            <button type="button" class="button button--ghost" data-autofocus @click="batchOpen = false">取消</button>
+            <button type="button" class="button button--ink" :disabled="batchBusy" @click="runBatch('invalidate')">标记无效</button>
+          </template>
+        </UiDialog>
+
         <div class="scroll" tabindex="0" role="region" aria-label="答卷列表，可横向滚动">
           <table class="sans">
             <thead>
               <tr>
+                <th scope="col" class="pick"><input type="checkbox" :checked="allOnPage" aria-label="选中本页全部答卷" @change="togglePage(($event.target as HTMLInputElement).checked)" /></th>
                 <th scope="col">序号</th>
                 <th scope="col">状态</th>
                 <th scope="col">提交时间</th>
@@ -194,6 +258,7 @@ onMounted(() => void load())
             </thead>
             <tbody>
               <tr v-for="(row, index) in list.items" :key="row.id" class="row" @click="open(row, index)">
+                <td class="pick" @click.stop><input type="checkbox" :checked="selected.has(row.id)" :aria-label="`选中第 ${rowNumber(index)} 份答卷`" @change="toggleRow(row.id, ($event.target as HTMLInputElement).checked)" /></td>
                 <td><button type="button" class="seq mono" :aria-label="`查看第 ${rowNumber(index)} 份答卷`">{{ rowNumber(index) }}</button></td>
                 <td><span class="state" :data-state="row.state">{{ stateLabel(row.state) }}</span></td>
                 <td class="mono nowrap">{{ formatDateTime(row.submittedAt) }}</td>
@@ -458,6 +523,37 @@ th {
 
 .grade-line {
   margin: 0 0 var(--space-2);
+}
+
+.batch {
+  display: flex;
+  padding: var(--space-3) var(--space-4) 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  font-size: var(--text-label);
+}
+
+.batch .hint {
+  color: var(--ink-muted);
+}
+
+.batch .note {
+  color: var(--ink-muted);
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary-strong);
+  font-size: var(--text-label);
+  cursor: pointer;
+}
+
+.pick {
+  width: 2.5rem;
+  padding-right: 0;
 }
 
 .pager-wrap {

@@ -63,6 +63,14 @@ public class AnalysisController {
         return responses.restore(id);
     }
 
+    /** RSP-06：批量标记无效或恢复，请求体 {action: "invalidate" | "restore", ids}。 */
+    @PostMapping("/surveys/{id}/responses/batch")
+    public ResponseService.BatchResult batch(@PathVariable Long id, @RequestBody BatchRequest request) {
+        return responses.batch(id, request.action(), request.ids());
+    }
+
+    public record BatchRequest(String action, List<Long> ids) {}
+
     /** RES-04、RPT-04：按研究问题分章的研究报告，范围参数同分题统计。 */
     @GetMapping("/surveys/{id}/analysis/report")
     public Map<String, Object> report(

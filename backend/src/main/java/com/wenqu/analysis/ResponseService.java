@@ -123,6 +123,49 @@ public class ResponseService {
         return toDetail(responses.selectById(id));
     }
 
+    /** 一次最多处理的答卷数。 */
+    public static final int MAX_BATCH = 500;
+
+    /** changed 是状态真的变了的份数；skipped 是不属于这份问卷、是测试答卷或当前状态不能这样改的份数。 */
+    public record BatchResult(int changed, int skipped) {}
+
+    /**
+     * RSP-06：批量标记无效或恢复。规则和单份相同（只有已完成、可疑的能标无效，只有无效的能恢复），
+     * 不能改的跳过并计数，不让整批失败。不提供删除答卷：作废可以恢复，研究数据不在这里抹掉（彻底删除见 MGT-16）。
+     */
+    @Transactional
+    public BatchResult batch(Long surveyId, String action, List<Long> ids) {
+        SurveyRow survey = access.active(surveyId);
+        if ("archived".equals(survey.getState())) {
+            throw new BusinessException(HttpStatus.CONFLICT, "SURVEY_INVALID_STATE", "已归档的问卷不能修改答卷");
+        }
+        boolean invalidate = "invalidate".equals(action);
+        if (!invalidate && !"restore".equals(action)) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_ENTITY, "BATCH_INVALID", "操作只能是标记无效（invalidate）或恢复（restore）");
+        }
+        List<Long> unique = ids == null ? List.of() : ids.stream().filter(java.util.Objects::nonNull).distinct().toList();
+        if (unique.isEmpty() || unique.size() > MAX_BATCH) {
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_ENTITY, "BATCH_INVALID", "一次选 1～" + MAX_BATCH + " 份答卷");
+        }
+        int changed = 0;
+        for (ResponseRow row : responses.selectList(Wrappers.<ResponseRow>lambdaQuery()
+                .eq(ResponseRow::getSurveyId, surveyId)
+                .eq(ResponseRow::getIsTest, false)
+                .in(ResponseRow::getId, unique))) {
+            String next = invalidate ? "invalid" : json.list(row.getQualityFlags()).isEmpty() ? "submitted" : "flagged";
+            int updated = responses.update(Wrappers.<ResponseRow>lambdaUpdate()
+                    .eq(ResponseRow::getId, row.getId())
+                    .in(ResponseRow::getState, invalidate ? COLLECTED : List.of("invalid"))
+                    .set(ResponseRow::getState, next));
+            if (updated > 0) {
+                changed++;
+                events.publish(surveyId, invalidate ? SurveyEvents.RESPONSE_INVALIDATED : SurveyEvents.RESPONSE_RESTORED,
+                        invalidate ? Map.of("responseId", row.getId(), "batch", true) : Map.of("responseId", row.getId(), "state", next, "batch", true));
+            }
+        }
+        return new BatchResult(changed, unique.size() - changed);
+    }
+
     /** 状态图：已归档的问卷只读。 */
     private void requireWritable(ResponseRow row) {
         SurveyRow survey = access.active(row.getSurveyId());

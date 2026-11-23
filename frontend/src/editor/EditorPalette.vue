@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import ScalePicker from '@/library/ScalePicker.vue'
+import ImportDrawer from './ImportDrawer.vue'
 import { questionGroups, type QuestionTypeDefinition } from '@/questions/registry'
 import { useEditorStore } from '@/stores/editor'
 import { blocksInFlowOrder } from './operations'
@@ -8,6 +9,7 @@ import { blocksInFlowOrder } from './operations'
 const emit = defineEmits<{ add: [type: QuestionTypeDefinition]; locate: [itemId: string]; suggest: [] }>()
 const store = useEditorStore()
 const pickerOpen = ref(false)
+const importOpen = ref(false)
 
 function onInserted(itemId: string) {
   pickerOpen.value = false
@@ -58,6 +60,11 @@ function pad(number: number) {
       <p class="caption">量表库</p>
       <button type="button" class="library" @click="pickerOpen = true">插入成熟量表</button>
     </div>
+    <div class="group">
+      <p class="caption">批量</p>
+      <button type="button" class="library" @click="importOpen = true">粘贴文本 / Excel 建题</button>
+    </div>
+    <ImportDrawer v-model="importOpen" @inserted="emit('locate', $event)" />
     <ScalePicker v-if="pickerOpen" @close="pickerOpen = false" @inserted="onInserted" />
 
     <p class="caption outline-caption">大纲</p>
