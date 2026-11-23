@@ -21,7 +21,7 @@ function anchor(x: number): 'start' | 'middle' | 'end' {
 
 <template>
   <figure v-if="axes" class="radar">
-    <svg viewBox="-1.7 -1.35 3.4 2.7" role="img" :aria-label="`${name}各维度的相对位置：${description}`">
+    <svg viewBox="-1.95 -1.35 3.9 2.7" role="img" :aria-label="`${name}各维度的相对位置：${description}`">
       <polygon v-for="ring in RINGS" :key="ring" class="ring" :points="ringPoints(axes, ring)" />
       <line v-for="axis in axes" :key="`axis-${axis.label}`" class="axis" x1="0" y1="0" :x2="axis.end.x" :y2="axis.end.y" />
       <polygon class="area" :points="polygon" />

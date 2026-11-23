@@ -54,10 +54,21 @@ function remove(index: number) {
         <button type="button" class="q-icon-button" :disabled="readonly" :aria-label="`撤回${labelOf(value)}`" @click="remove(index)">×</button>
       </li>
     </ol>
-    <div v-if="pending.length" class="q-options q-options--row" role="group" :aria-label="`${item.title}，待排的选项`">
-      <button v-for="choice in pending" :key="choice.value" type="button" class="q-option q-ranking__pick" :disabled="readonly" @click="add(choice.value)">
-        <span class="mono">{{ ranked.length + 1 }}.</span> {{ choice.label }}
-      </button>
-    </div>
+    <template v-if="pending.length">
+      <p v-if="!readonly" class="q-hint">下一个点的排第 {{ ranked.length + 1 }} 名</p>
+      <div class="q-options q-options--row" role="group" :aria-label="`${item.title}，待排的选项`">
+        <button
+          v-for="choice in pending"
+          :key="choice.value"
+          type="button"
+          class="q-option q-ranking__pick"
+          :disabled="readonly"
+          :aria-label="`把${choice.label}排为第 ${ranked.length + 1} 名`"
+          @click="add(choice.value)"
+        >
+          {{ choice.label }}
+        </button>
+      </div>
+    </template>
   </div>
 </template>

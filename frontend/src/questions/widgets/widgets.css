@@ -279,7 +279,9 @@ textarea.q-input {
   overflow-wrap: anywhere;
 }
 
-.q-matrix__row .q-levels {
+/* 行名是浮动的 legend，下面的选项要清除浮动，否则会挤在它右边 */
+.q-matrix__row .q-levels,
+.q-matrix__row .q-options {
   clear: both;
 }
 
