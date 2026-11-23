@@ -19,6 +19,8 @@ import com.wenqu.core.survey.SurveyDefinition.Jump;
 import com.wenqu.core.survey.SurveyDefinition.Validation;
 import com.wenqu.core.survey.SurveyDefinition.Variable;
 import java.util.ArrayList;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -171,11 +173,49 @@ final class ExpressionAnalyzer {
             Jump jump = item.jumps().get(i);
             analyzeCondition("item:" + item.id() + ":jump:" + i, jump.when(), Location.of("item", item.id(), "jumps[" + i + "]"), node, Moment.AFTER);
         }
+        checkPipes(item, node);
         if (item.props().get("choices") instanceof List<?> choices) {
             for (Object element : choices) {
                 if (element instanceof Map<?, ?> choice && choice.get("visibleIf") instanceof String condition) {
                     String value = String.valueOf(choice.get("value"));
                     analyzeCondition("item:" + item.id() + ":choice:" + value, condition, Location.of("item", item.id(), "choices." + value), node, Moment.BEFORE);
+                }
+            }
+        }
+    }
+
+    /** 答案引用（LOG-11）：题干、说明、选项文字里的 {变量名}，{{ }} 是字面的大括号。和表达式同样的语法，在显示本题时求值。 */
+    static final Pattern PIPE = Pattern.compile("(?<!\\{)\\{([\\p{L}_][\\p{L}\\p{N}_]*)(?:\\.([\\p{L}\\p{N}_]+))?\\}(?!\\})");
+
+    private void checkPipes(Item item, String node) {
+        List<String[]> texts = new ArrayList<>();
+        texts.add(new String[] {"title", item.title()});
+        texts.add(new String[] {"description", item.description()});
+        if (item.props().get("choices") instanceof List<?> choices) {
+            for (Object element : choices) {
+                if (element instanceof Map<?, ?> choice && choice.get("label") instanceof String label) {
+                    texts.add(new String[] {"choices." + choice.get("value"), label});
+                }
+            }
+        }
+        int index = 0;
+        for (String[] entry : texts) {
+            if (entry[1] == null || !entry[1].contains("{")) {
+                continue;
+            }
+            Location location = Location.of("item", item.id(), entry[0]);
+            Matcher matcher = PIPE.matcher(entry[1]);
+            while (matcher.find()) {
+                String name = matcher.group(1);
+                Symbol symbol = context.symbols.get(name);
+                if (symbol == null) {
+                    context.error("LOG-11", "题目文字里引用了不存在的题目“" + name + "”。要写字面的大括号，请写成 {{ }}", location);
+                } else if (symbol.kind() != Symbol.Kind.QUESTION) {
+                    context.error("LOG-11", "题目文字里只能引用题目的答案，“" + name + "”是" + (symbol.kind() == Symbol.Kind.VARIABLE ? "计算变量" : "隐藏字段或流程里设的值"), location);
+                } else if (name.equals(item.code())) {
+                    context.error("LOG-11", "题目文字不能引用本题自己的答案", location);
+                } else {
+                    analyze("item:" + item.id() + ":pipe:" + index++, matcher.group(), location, node, Moment.BEFORE, false);
                 }
             }
         }

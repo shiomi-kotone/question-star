@@ -147,7 +147,10 @@ final class DataflowRule implements CheckRule {
         }
         boolean ownAnswer = site.moment() == Moment.AFTER && node.item != null && reference.name().equals(node.item.code());
         if (!mustExist && !reference.guarded() && !ownAnswer) {
-            context.warning("CHK-11", "“" + reference.name() + "”在部分路径上可能没有值，此时条件按不成立处理。如果这是预期行为，可以用 isEmpty() 明确写出", site.location());
+            // 题目文字里的答案引用（LOG-11）不是条件，没答时显示占位，不用 isEmpty() 兜底
+            String consequence = site.condition() ? "此时条件按不成立处理。如果这是预期行为，可以用 isEmpty() 明确写出"
+                    : "这时题目文字里显示“____”。可以把它设为必答，或者只在答过时显示这道题";
+            context.warning("CHK-11", "“" + reference.name() + "”在部分路径上可能没有值，" + consequence, site.location());
         }
     }
 

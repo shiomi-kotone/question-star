@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { itemsByCode, pipeItem } from './pipe'
 import { computed, nextTick, ref, watch } from 'vue'
 import RippleMark from '@/components/ui/RippleMark.vue'
 import { findQuestionType } from '@/questions/registry'
@@ -21,6 +22,10 @@ const whyOpen = ref<string | null>(null)
 const direction = ref<'forward' | 'back'>('forward')
 
 const settings = computed(() => props.definition.settings ?? {})
+/** 答案引用（LOG-11）：这一页每道题换好 {变量名} 后的副本。 */
+const byCode = computed(() => itemsByCode(props.definition))
+const piped = computed(() => new Map((page.value?.items ?? []).map((entry) => [entry.item.id, pipeItem(entry.item, byCode.value, props.runner.answers.value)])))
+const shown = (item: Item) => piped.value.get(item.id) ?? item
 const page = computed(() => props.runner.page.value)
 const pageCount = computed(() => props.runner.pages.value.length)
 const isFirst = computed(() => props.runner.index.value === 0)
@@ -115,17 +120,17 @@ watch(() => props.runner.index.value, (next, previous) => {
         <template v-if="findQuestionType(entry.item.type)">
           <h2 v-if="entry.item.type !== 'note'" class="title">
             <span v-if="settings.showQuestionNumber !== false && findQuestionType(entry.item.type)?.answerable" class="number mono">{{ numberOf(entry.item.id) }}</span>
-            {{ entry.item.title }}
+            {{ shown(entry.item).title }}
             <span v-if="entry.required" class="required" aria-label="必答">*</span>
           </h2>
-          <p v-if="entry.item.description" class="description sans">{{ entry.item.description }}</p>
+          <p v-if="entry.item.description" class="description sans">{{ shown(entry.item).description }}</p>
           <p v-if="entry.item.whyAsked" class="why sans">
             <button type="button" class="why-toggle" :aria-expanded="whyOpen === entry.item.id" @click="whyOpen = whyOpen === entry.item.id ? null : entry.item.id">为什么问这道题</button>
             <span v-if="whyOpen === entry.item.id">{{ entry.item.whyAsked }}</span>
           </p>
           <component
             :is="findQuestionType(entry.item.type)?.widget"
-            :item="entry.item"
+            :item="shown(entry.item)"
             :model-value="entry.item.code ? runner.answers.value[entry.item.code] : undefined"
             :readonly="!entry.enabled"
             :visible-choices="entry.visibleChoices"

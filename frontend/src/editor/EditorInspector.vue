@@ -315,6 +315,7 @@ function updateSetting<K extends keyof NonNullable<NonNullable<typeof definition
         <label class="field">
           <span>题干</span>
           <textarea rows="3" :value="item.title" :readonly="locked" @input="updateItem((target) => (target.title = ($event.target as HTMLTextAreaElement).value), `title:${item?.id}`)" />
+          <small v-if="!locked">可以用 {变量名} 引用前面题目的答案，比如“你选了{{ '{' }}年级{{ '}' }}”；矩阵题写 {变量名.行}。</small>
         </label>
         <label class="field">
           <span>说明</span>
