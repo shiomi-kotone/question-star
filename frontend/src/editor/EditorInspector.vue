@@ -477,6 +477,8 @@ function updateSetting<K extends keyof NonNullable<NonNullable<typeof definition
       </label>
       <label class="check"><input type="checkbox" :checked="definition.settings?.showProgress !== false" @change="updateSetting('showProgress', ($event.target as HTMLInputElement).checked)" /> 显示进度</label>
       <label class="check"><input type="checkbox" :checked="definition.settings?.allowBack !== false" @change="updateSetting('allowBack', ($event.target as HTMLInputElement).checked)" /> 允许返回上一页</label>
+      <label class="check"><input type="checkbox" :checked="definition.settings?.humanCheck === true" @change="updateSetting('humanCheck', ($event.target as HTMLInputElement).checked)" /> 提交前人机验证</label>
+      <small v-if="definition.settings?.humanCheck === true">填写页在作答时于后台做一道计算题（工作量证明），填写者看不到验证码；批量刷答卷的程序每一份都要付出计算成本。不依赖外部服务，断网也能用。</small>
       <label class="check"><input type="checkbox" :checked="receiptEnabled" @change="updateReceipt(($event.target as HTMLInputElement).checked ? { allowWithdraw: true, withdrawDays: 7 } : null)" /> 提交后发放回执码</label>
       <template v-if="receiptEnabled">
         <label class="check"><input type="checkbox" :checked="definition.settings?.receipt?.allowWithdraw !== false" @change="updateReceipt({ allowWithdraw: ($event.target as HTMLInputElement).checked })" /> 允许凭回执码撤回</label>

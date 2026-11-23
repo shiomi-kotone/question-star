@@ -83,7 +83,15 @@ public class FillController {
 
     @PostMapping("/sessions/{sessionId}/submit")
     public SubmitResult submit(@PathVariable String sessionId, @Valid @RequestBody SubmitRequest request) {
-        return service.submit(sessionId, request.answers(), request.path(), request.durationMs());
+        HumanCheck check = request.humanCheck();
+        return service.submit(sessionId, request.answers(), request.path(), request.durationMs(), check == null ? null : check.challenge(),
+                check == null ? null : check.nonce());
+    }
+
+    /** SEC-02：领一道人机验证题（工作量证明），问卷没开时 required 为 false。 */
+    @GetMapping("/sessions/{sessionId}/challenge")
+    public FillService.HumanChallenge challenge(@PathVariable String sessionId) {
+        return service.challenge(sessionId);
     }
 
     /** FIL-14：作答中换设备，发一个新码，旧码失效。 */
@@ -118,5 +126,7 @@ public class FillController {
 
     public record AutosaveRequest(@NotNull Map<String, Object> answers) {}
 
-    public record SubmitRequest(@NotNull Map<String, Object> answers, List<String> path, @PositiveOrZero Long durationMs) {}
+    public record SubmitRequest(@NotNull Map<String, Object> answers, List<String> path, @PositiveOrZero Long durationMs, HumanCheck humanCheck) {}
+
+    public record HumanCheck(String challenge, String nonce) {}
 }

@@ -162,8 +162,16 @@ export async function assignSession(sessionId: string, answers: Record<string, V
   return (await http.post<{ assignments: Record<string, Value> }>(`/public/sessions/${sessionId}/assign`, { answers })).data.assignments
 }
 
-export async function submitSession(sessionId: string, body: { answers: Record<string, Value>; path: string[]; durationMs: number }) {
+export async function submitSession(
+  sessionId: string,
+  body: { answers: Record<string, Value>; path: string[]; durationMs: number; humanCheck?: { challenge: string; nonce: string } },
+) {
   return (await http.post<SubmitResult>(`/public/sessions/${sessionId}/submit`, body)).data
+}
+
+/** 人机验证（SEC-02）：领一道工作量证明题；问卷没开时 required 为 false。 */
+export async function getChallenge(sessionId: string) {
+  return (await http.get<{ required: boolean; challenge: string | null; difficulty: number }>(`/public/sessions/${sessionId}/challenge`)).data
 }
 
 /**

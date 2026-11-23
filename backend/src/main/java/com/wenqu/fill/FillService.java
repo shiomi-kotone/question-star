@@ -341,8 +341,52 @@ public class FillService {
         return assignments;
     }
 
+    /** SEC-02：人机验证的签名密钥，每次启动随机生成；重启后旧题目作废，填写端会重新领一道。 */
+    private final byte[] humanCheckKey = randomKey();
+    private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
+
+    private static byte[] randomKey() {
+        byte[] key = new byte[32];
+        new java.security.SecureRandom().nextBytes(key);
+        return key;
+    }
+
+    /** required 为 false 时不用验证，challenge 为 null。 */
+    public record HumanChallenge(boolean required, String challenge, int difficulty) {}
+
+    /** SEC-02：给这个会话发一道工作量证明题；问卷没开人机验证时返回 required = false。 */
+    public HumanChallenge challenge(String sessionId) {
+        ResponseRow row = requireSession(responses.selectOne(Wrappers.<ResponseRow>lambdaQuery().eq(ResponseRow::getClientToken, sessionId)));
+        if (!humanCheckRequired(versions.selectById(row.getVersionId()))) {
+            return new HumanChallenge(false, null, 0);
+        }
+        return new HumanChallenge(true, com.wenqu.core.runtime.ProofOfWork.issue(humanCheckKey, sessionId, java.time.Instant.now(),
+                com.wenqu.core.runtime.ProofOfWork.DEFAULT_DIFFICULTY, RANDOM), com.wenqu.core.runtime.ProofOfWork.DEFAULT_DIFFICULTY);
+    }
+
+    private boolean humanCheckRequired(VersionRow version) {
+        return json.map(version.getDefinition()).get("settings") instanceof Map<?, ?> settings && Boolean.TRUE.equals(settings.get("humanCheck"));
+    }
+
+    private void requireHuman(String sessionId, VersionRow version, String challenge, String nonce) {
+        if (!humanCheckRequired(version)) {
+            return;
+        }
+        com.wenqu.core.runtime.ProofOfWork.Verdict verdict = com.wenqu.core.runtime.ProofOfWork.verify(humanCheckKey, sessionId, challenge, nonce, java.time.Instant.now());
+        if (verdict != com.wenqu.core.runtime.ProofOfWork.Verdict.OK) {
+            String message = verdict == com.wenqu.core.runtime.ProofOfWork.Verdict.EXPIRED || verdict == com.wenqu.core.runtime.ProofOfWork.Verdict.BAD_SIGNATURE
+                    ? "人机验证已过期，页面会重新验证后再提交" : "没有通过人机验证，请刷新页面后再提交";
+            throw new BusinessException(HttpStatus.UNPROCESSABLE_ENTITY, "HUMAN_CHECK_FAILED", message);
+        }
+    }
+
     @Transactional
     public SubmitResult submit(String sessionId, Map<String, Object> answers, List<String> path, Long durationMs) {
+        return submit(sessionId, answers, path, durationMs, null, null);
+    }
+
+    @Transactional
+    public SubmitResult submit(String sessionId, Map<String, Object> answers, List<String> path, Long durationMs, String challenge, String nonce) {
         // 锁住这一行，并发的重复提交排队后会读到第一次的结果（FIL-06）。
         ResponseRow row = requireSession(responses.selectOne(Wrappers.<ResponseRow>lambdaQuery()
                 .eq(ResponseRow::getClientToken, sessionId)
@@ -354,6 +398,7 @@ public class FillService {
         }
         requireCollecting(row);
         VersionRow version = versions.selectById(row.getVersionId());
+        requireHuman(sessionId, version, challenge, nonce);
         Map<String, Object> compiled = json.map(version.getCompiled());
         SurveyDefinition survey = SurveyReader.read(json.map(version.getDefinition()));
 

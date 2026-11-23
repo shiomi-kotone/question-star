@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { askInterview, assignSession, autosaveSession, getForm, issueReceipt, startSession, submitSession, verifyPassword, type AssessmentResult, type Echo, type PublicForm } from '@/api/fill'
+import { askInterview, assignSession, autosaveSession, getChallenge, getForm, issueReceipt, startSession, submitSession, verifyPassword, type AssessmentResult, type Echo, type PublicForm } from '@/api/fill'
+import { solve } from '@/fill/humanCheck'
 import type { ApiError } from '@/api/http'
 import RippleMark from '@/components/ui/RippleMark.vue'
 import UiDialog from '@/components/ui/UiDialog.vue'
@@ -31,6 +32,23 @@ const sessionId = ref('')
 const failure = ref('')
 const submitError = ref('')
 const submitting = ref(false)
+/** 人机验证（SEC-02）：开始作答时就在后台解题，提交时带上；没开时为 null。 */
+let humanCheck: Promise<{ challenge: string; nonce: string } | null> | null = null
+const humanAbort = new AbortController()
+const humanVerifying = ref(false)
+
+function startHumanCheck(session: string) {
+  if (form.value?.definition?.settings?.humanCheck !== true) {
+    humanCheck = null
+    return
+  }
+  humanCheck = getChallenge(session).then(async (issued) => {
+    if (!issued.required || !issued.challenge) return null
+    return { challenge: issued.challenge, nonce: await solve(issued.challenge, issued.difficulty, humanAbort.signal) }
+  })
+  // 先吞掉错误，提交时再处理，避免未捕获的 Promise 报错
+  humanCheck.catch(() => undefined)
+}
 const saveHint = ref('')
 const ending = ref<Ending | null>(null)
 const resuming = ref(false)
@@ -209,6 +227,7 @@ async function startFilling() {
       return startFilling()
     }
     sessionId.value = session.sessionId
+    startHumanCheck(session.sessionId)
     const created = createRunner(definition, compiled, {
       assignments: session.assignments,
       hidden: hidden.value,
@@ -264,11 +283,16 @@ async function submit() {
   submitting.value = true
   submitError.value = ''
   try {
-    const result = await submitSession(sessionId.value, {
-      answers: runner.value.answers.value,
-      path: runner.value.path.value,
-      durationMs: Date.now() - startedAt,
-    })
+    const body = { answers: runner.value.answers.value, path: runner.value.path.value, durationMs: Date.now() - startedAt }
+    let result
+    try {
+      result = await submitSession(sessionId.value, { ...body, ...(await humanCheckFor()) })
+    } catch (first) {
+      // 题目过期（比如后端重启过）：重新领一道再交一次
+      if ((first as ApiError).code !== 'HUMAN_CHECK_FAILED' || !humanCheck) throw first
+      startHumanCheck(sessionId.value)
+      result = await submitSession(sessionId.value, { ...body, ...(await humanCheckFor()) })
+    }
     ending.value = form.value.definition.endings.find((candidate) => candidate.id === result.ending) ?? null
     // 新发的码优先；作答中已经领过码的，用本机保存的那个。显示一次后不再留在本机。
     doneReceipt.value = result.receipt ?? (result.receiptIssued ? (loadReceipt(code) ?? '') : '')
@@ -287,6 +311,18 @@ async function submit() {
     submitError.value = error.code === 'ANSWER_INVALID' ? '有些答案没有通过校验，请检查后再提交。' : error.message
   } finally {
     submitting.value = false
+  }
+}
+
+/** 等后台的人机验证算完；通常作答期间早就算好了。 */
+async function humanCheckFor(): Promise<{ humanCheck?: { challenge: string; nonce: string } }> {
+  if (!humanCheck) return {}
+  humanVerifying.value = true
+  try {
+    const solved = await humanCheck
+    return solved ? { humanCheck: solved } : {}
+  } finally {
+    humanVerifying.value = false
   }
 }
 
@@ -324,6 +360,7 @@ async function copyReceipt() {
 
 onMounted(() => void open())
 onBeforeUnmount(() => {
+  humanAbort.abort()
   if (saveTimer !== null) clearTimeout(saveTimer)
 })
 </script>

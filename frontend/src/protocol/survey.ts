@@ -125,6 +125,8 @@ export interface SurveySettings {
   showProgress?: boolean
   showQuestionNumber?: boolean
   allowBack?: boolean
+  /** 提交前做人机验证（SEC-02），填写端在后台算工作量证明。 */
+  humanCheck?: boolean
   timeLimitSeconds?: number
   themeId?: string
   aiEnabled?: boolean

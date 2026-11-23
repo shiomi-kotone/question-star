@@ -136,6 +136,11 @@
           "type": "boolean",
           "default": true
         },
+        "humanCheck": {
+          "description": "提交前做人机验证（SEC-02）：填写端在后台算一道工作量证明题，服务端核对后才收下答卷。",
+          "type": "boolean",
+          "default": false
+        },
         "timeLimitSeconds": {
           "type": "integer",
           "minimum": 1
