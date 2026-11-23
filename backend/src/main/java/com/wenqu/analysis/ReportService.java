@@ -1,6 +1,7 @@
 package com.wenqu.analysis;
 
 import com.wenqu.common.JsonColumns;
+import com.wenqu.coding.CodingService;
 import com.wenqu.core.report.ResearchReport;
 import com.wenqu.core.stats.Robustness;
 import com.wenqu.core.survey.SurveyReader;
@@ -30,8 +31,10 @@ public class ReportService {
     private final VersionMapper versions;
     private final SurveyAccess access;
     private final JsonColumns json;
+    private final CodingService coding;
 
-    public ReportService(AnalysisService analysis, VersionMapper versions, SurveyAccess access, JsonColumns json) {
+    public ReportService(AnalysisService analysis, VersionMapper versions, SurveyAccess access, JsonColumns json, CodingService coding) {
+        this.coding = coding;
         this.analysis = analysis;
         this.versions = versions;
         this.access = access;
@@ -90,6 +93,10 @@ public class ReportService {
         tree.put("scales", scales);
         tree.put("results", results);
         tree.put("robustness", robustness);
+        // 开放题编码（RSP-07）：只放复核过回答的题。编码覆盖全部版本的有效答卷，不随上面的范围变化
+        Map<String, CodingService.CodableItem> coded = new LinkedHashMap<>();
+        coding.items(surveyId).stream().filter(item -> item.reviewed() > 0).forEach(item -> coded.put(item.code(), item));
+        tree.put("coding", coded);
         return tree;
     }
 }

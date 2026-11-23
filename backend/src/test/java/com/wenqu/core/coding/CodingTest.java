@@ -99,4 +99,23 @@ class CodingTest {
         assertThat(payload.get(0)).containsEntry("i", 0).containsEntry("text", "很好用");
         assertThat((String) payload.get(1).get("text")).hasSize(CodingSuggestions.MAX_CHARS + 1).endsWith("…");
     }
+
+    /**
+     * 6 条已复核回答：编码 1 被选 3 次（50.0%），编码 2 被选 1 次（1/6 = 16.7%），编码 3 被选 3 次（50.0%），
+     * 一条都没选的 2 条。频数相同的 1 和 3 保持编码表顺序。
+     */
+    @Test
+    void frequencyCountsReviewedAnswersOnly() {
+        List<CodeFrequency.Code> codebook = List.of(new CodeFrequency.Code(1, "节省时间"), new CodeFrequency.Code(2, "担心"), new CodeFrequency.Code(3, "好懂"));
+        CodeFrequency.Result result = CodeFrequency.of(codebook,
+                List.of(Set.of(1L, 3L), Set.of(1L), Set.of(1L, 2L, 3L), Set.of(3L), Set.of(), Set.of()));
+        assertThat(result.reviewed()).isEqualTo(6);
+        assertThat(result.uncoded()).isEqualTo(2);
+        assertThat(result.codes()).containsExactly(
+                new CodeFrequency.Count(1, "节省时间", 3, 50.0),
+                new CodeFrequency.Count(3, "好懂", 3, 50.0),
+                new CodeFrequency.Count(2, "担心", 1, 16.7));
+        // 还没有复核过的回答：占比为空
+        assertThat(CodeFrequency.of(codebook, List.of()).codes()).allSatisfy(count -> assertThat(count.percent()).isNull());
+    }
 }

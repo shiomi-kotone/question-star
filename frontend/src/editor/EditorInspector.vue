@@ -116,6 +116,23 @@ function toggleTag(tag: string, checked: boolean) {
   })
 }
 
+/** 前后测配对码（PKG-05）：勾选时如果还没写说明，填上一种常用的编码方法，研究者可以改。 */
+const PAIR_CODE_HINT = '请写一个只有你知道的代码，两次填写要写得一样：母亲姓氏拼音的首字母 + 你生日的日期（两位数）+ 小学名称第一个字拼音的首字母，例如 L08Y。'
+
+function togglePairCode(checked: boolean) {
+  updateItem((target) => {
+    const tags = new Set(target.tags ?? [])
+    if (checked) {
+      tags.add('pair-code')
+      if (!target.description) target.description = PAIR_CODE_HINT
+    } else {
+      tags.delete('pair-code')
+    }
+    if (tags.size > 0) target.tags = [...tags]
+    else delete target.tags
+  })
+}
+
 function setExpected(value: string) {
   updateItem((target) => {
     target.props = { ...(target.props ?? {}), expected: value }
@@ -335,6 +352,13 @@ function updateSetting<K extends keyof NonNullable<NonNullable<typeof definition
             这是背景题
           </label>
           <small v-if="item.tags?.includes('background')">年级、专业这类描述样本构成的题。不需要对应研究问题；结论体检里单独列在“样本构成”。</small>
+          <template v-if="item.type === 'short_text'">
+            <label class="check">
+              <input type="checkbox" :checked="item.tags?.includes('pair-code')" @change="togglePairCode(($event.target as HTMLInputElement).checked)" />
+              这是前后测配对码
+            </label>
+            <small v-if="item.tags?.includes('pair-code')">两次测量的问卷各放一道，填写者两次写同一个码，分析页“前后测对比”按码对上同一个人。码只用来配对，不进统计，也不发给 AI；建议设为必答。</small>
+          </template>
           <template v-if="item.type === 'single_choice'">
             <label class="check">
               <input type="checkbox" :checked="item.tags?.includes('attention-check')" @change="toggleTag('attention-check', ($event.target as HTMLInputElement).checked)" />

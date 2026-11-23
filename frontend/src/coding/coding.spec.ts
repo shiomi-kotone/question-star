@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { CodingAnswer } from '@/api/coding'
-import { agreementText, changed, kappaLabel, showAiFor } from './coding'
+import type { CodableItem, CodingAnswer } from '@/api/coding'
+import { agreementText, changed, codeBars, frequencyNote, kappaLabel, showAiFor } from './coding'
 
 function answer(patch: Partial<CodingAnswer>): CodingAnswer {
   return { responseId: 1, text: '很好用', human: [], ai: [], reviewed: false, aiCoded: true, ...patch }
@@ -35,5 +35,35 @@ describe('开放题编码', () => {
     expect(changed([1, 2], [2, 1])).toBe(false)
     expect(changed([1], [1, 2])).toBe(true)
     expect(changed([3], [1])).toBe(true)
+  })
+})
+
+describe('编码频数', () => {
+  const item: CodableItem = {
+    code: 'feeling',
+    title: '感受',
+    type: 'multi_line_text',
+    answered: 6,
+    reviewed: 4,
+    codes: [
+      { codeId: 2, label: '节省时间', count: 3, percent: 75 },
+      { codeId: 5, label: '担心', count: 1, percent: 25 },
+    ],
+    uncoded: 1,
+  }
+
+  it('画成和选择题相同的条形', () => {
+    expect(codeBars(item)).toEqual([
+      { value: '2', label: '节省时间', count: 3, percent: 75 },
+      { value: '5', label: '担心', count: 1, percent: 25 },
+    ])
+  })
+
+  it('说明写出复核条数、未归类和多选', () => {
+    const note = frequencyNote(item)
+    expect(note).toContain('复核过的 4 条回答（共 6 条）')
+    expect(note).toContain('1 条没有归入任何编码')
+    expect(note).toContain('超过 100%')
+    expect(frequencyNote({ ...item, reviewed: 0, codes: [], uncoded: 0 })).toContain('还没有复核过的回答')
   })
 })

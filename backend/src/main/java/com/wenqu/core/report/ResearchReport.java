@@ -18,7 +18,7 @@ import java.util.Set;
  * 分章      题目按 rq 归到研究问题下，挂靠多个研究问题的题在各章都出现；章的顺序同问卷里研究问题的顺序
  * 样本构成  带 background 标签的题（年级、专业）单列；它们挂靠了研究问题时也进那一章
  * 未挂靠    没有研究问题、也不是背景题的题单列，提醒研究者（RES-03 编译时也会警告）
- * 不进报告  知情同意题、注意力题（attention-check 标签）和不需要作答的题
+ * 不进报告  知情同意题、注意力题（attention-check 标签）、前后测配对码（pair-code 标签）和不需要作答的题
  * 来源      scale       量表原题，核对通过（SCL-05）
  *           scale_degraded 改动过的量表题，已降级为参照框架，不能声称使用了原量表
  *           framework   参照框架自编
@@ -108,7 +108,7 @@ public final class ResearchReport {
 
     private static boolean reported(Item item) {
         boolean answerable = TYPES.find(item.type()).map(QuestionType::answerable).orElse(false);
-        return answerable && !"consent".equals(item.type()) && !item.hasTag("attention-check");
+        return answerable && !"consent".equals(item.type()) && !item.hasTag("attention-check") && !item.hasTag("pair-code");
     }
 
     static String origin(Item item, Map<String, ScaleState> scales) {

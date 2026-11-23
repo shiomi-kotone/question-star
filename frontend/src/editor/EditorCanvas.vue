@@ -116,6 +116,7 @@ function badges(item: Item): string[] {
   if (item.jumps?.length) list.push(`跳转 ${item.jumps.length} 条`)
   if (item.tags?.includes('attention-check')) list.push('注意力题')
   if (item.tags?.includes('background')) list.push('背景题')
+  if (item.tags?.includes('pair-code')) list.push('配对码')
   return list
 }
 </script>

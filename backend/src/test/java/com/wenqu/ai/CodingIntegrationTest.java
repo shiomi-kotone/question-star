@@ -138,6 +138,19 @@ class CodingIntegrationTest {
                 .andExpect(jsonPath("$.agreement.kappa").value(0.667))
                 .andExpect(jsonPath("$.agreement.percent").value(83.3));
 
+        // 频数只数研究者复核过的编码：3 条里两个编码各 2 条（66.7%）；报告里同样有这一份
+        api.send(get(base))
+                .andExpect(jsonPath("$[0].reviewed").value(3))
+                .andExpect(jsonPath("$[0].uncoded").value(0))
+                .andExpect(jsonPath("$[0].codes[0].label").value("节省时间"))
+                .andExpect(jsonPath("$[0].codes[0].count").value(2))
+                .andExpect(jsonPath("$[0].codes[0].percent").value(66.7))
+                .andExpect(jsonPath("$[0].codes[1].count").value(2));
+        api.send(get(API + "/surveys/" + id + "/analysis/report"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.coding['感受'].reviewed").value(3))
+                .andExpect(jsonPath("$.coding['感受'].codes[1].label").value("担心"));
+
         // 删掉编码，连带删掉它的编码记录
         api.send(delete(base + "/codes/" + worry)).andExpect(status().isNoContent());
         api.send(get(base + "/感受")).andExpect(jsonPath("$.codebook.length()").value(1));

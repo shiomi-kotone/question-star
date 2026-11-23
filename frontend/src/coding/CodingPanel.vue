@@ -2,7 +2,9 @@
 import { onMounted, ref, shallowRef } from 'vue'
 import { listCodableItems, type CodableItem } from '@/api/coding'
 import type { ApiError } from '@/api/http'
+import BarList from '@/analysis/BarList.vue'
 import CodingDrawer from './CodingDrawer.vue'
+import { codeBars, frequencyNote } from './coding'
 
 /** 分析页上的开放题编码入口（RSP-07）：列出可以编码的题，点开在抽屉里编码。没有开放题时不显示。 */
 const props = defineProps<{ surveyId: string }>()
@@ -41,6 +43,10 @@ onMounted(() => void load())
         <span class="title">{{ item.title }}</span>
         <span class="muted mono">{{ item.code }} · 回答 {{ item.answered }} · 已复核 {{ item.reviewed }}</span>
         <button type="button" class="button button--ghost" :disabled="item.answered === 0" @click="start(item)">{{ item.reviewed ? '继续编码' : '开始编码' }}</button>
+        <div v-if="item.reviewed && item.codes.length" class="frequency">
+          <BarList :options="codeBars(item)" />
+          <p class="muted">{{ frequencyNote(item) }}</p>
+        </div>
       </li>
     </ul>
     <CodingDrawer v-model="open" :survey-id="surveyId" :item="current" @changed="load" />
@@ -88,6 +94,14 @@ h2 {
   min-width: 0;
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+.frequency {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
 .danger {

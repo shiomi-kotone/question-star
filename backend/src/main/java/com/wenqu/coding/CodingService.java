@@ -4,6 +4,7 @@ import com.wenqu.analysis.VersionScopes;
 import com.wenqu.common.BusinessException;
 import com.wenqu.common.CurrentUser;
 import com.wenqu.common.JsonColumns;
+import com.wenqu.core.coding.CodeFrequency;
 import com.wenqu.core.coding.CodingAgreement;
 import com.wenqu.core.coding.CodingSuggestions;
 import com.wenqu.survey.SurveyAccess;
@@ -26,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 两边都看过的回答上算一致性（{@link CodingAgreement}）。不用 AI 时手动编码照常可用。
  *
  * <p>回答范围：这份问卷所有版本里有效（submitted、flagged）、非测试的答卷，这道题有文字的。撤回的答卷答案已清空，自然不在里面。
- * AI 访谈题（AI-11）把首轮回答和追问的回答连起来作为一条文字。
+ * AI 访谈题（AI-11）把首轮回答和追问的回答连起来作为一条文字。前后测配对码（PKG-05，标签 pair-code）不是开放题，不参与编码，也不会发给模型。
  */
 @Service
 public class CodingService {
@@ -48,7 +49,8 @@ public class CodingService {
         this.user = user;
     }
 
-    public record CodableItem(String code, String title, String type, int answered, int reviewed) {}
+    /** codes 是研究者编码的频数（只数已复核的回答），uncoded 是复核过但没归入任何编码的条数。 */
+    public record CodableItem(String code, String title, String type, int answered, int reviewed, List<CodeFrequency.Count> codes, int uncoded) {}
 
     public record Text(long responseId, String text) {}
 
@@ -66,8 +68,13 @@ public class CodingService {
             String code = String.valueOf(item.get("code"));
             List<Text> texts = texts(surveyId, code);
             Set<Long> reviewed = states(surveyId, code, "reviewed_at");
-            int count = (int) texts.stream().filter(text -> reviewed.contains(text.responseId())).count();
-            items.add(new CodableItem(code, String.valueOf(item.get("title")), String.valueOf(item.get("type")), texts.size(), count));
+            Map<Long, Set<Long>> human = codings(surveyId, code, "human");
+            List<Set<Long>> decisions = texts.stream().filter(text -> reviewed.contains(text.responseId()))
+                    .map(text -> human.getOrDefault(text.responseId(), Set.of())).toList();
+            List<CodeFrequency.Code> codebook = codebook(surveyId, code).stream().map(entry -> new CodeFrequency.Code(entry.id(), entry.label())).toList();
+            CodeFrequency.Result frequency = CodeFrequency.of(codebook, decisions);
+            items.add(new CodableItem(code, String.valueOf(item.get("title")), String.valueOf(item.get("type")), texts.size(), frequency.reviewed(),
+                    frequency.codes(), frequency.uncoded()));
         }
         return items;
     }
@@ -258,7 +265,8 @@ public class CodingService {
         List<Map<String, Object>> items = new ArrayList<>();
         for (Map<String, Object> block : (List<Map<String, Object>>) definition.getOrDefault("blocks", List.of())) {
             for (Map<String, Object> item : (List<Map<String, Object>>) block.getOrDefault("items", List.of())) {
-                if (CODABLE.contains(String.valueOf(item.get("type")))) {
+                boolean pairCode = item.get("tags") instanceof List<?> tags && tags.contains("pair-code");
+                if (CODABLE.contains(String.valueOf(item.get("type"))) && !pairCode) {
                     items.add(item);
                 }
             }

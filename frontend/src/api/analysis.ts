@@ -1,4 +1,5 @@
 import type { Value } from '@/engine/types'
+import type { CodableItem } from './coding'
 import { http } from './http'
 import type { Page } from './surveys'
 
@@ -487,6 +488,8 @@ export interface ResearchReport {
   scales: Array<{ scaleId: string; version: string; name: string | null; status: string }>
   results: Record<string, SummaryResult>
   robustness: Record<string, { overall: RobustnessVerdict; scenarios: Array<{ label: string; verdict: RobustnessVerdict }> }>
+  /** 开放题编码的频数（RSP-07），只有复核过回答的题；覆盖全部版本的有效答卷，不随范围变化。 */
+  coding: Record<string, CodableItem>
 }
 
 export async function getReport(surveyId: number | string, scope: AnalysisScope) {
@@ -519,4 +522,99 @@ export interface TrendDay {
 /** 从第一份答卷那天到今天，最多 days 天，没有答卷的日子是 0；还没有答卷时是空数组。 */
 export async function getTrend(surveyId: number | string, days = 30) {
   return (await http.get<TrendDay[]>(`/surveys/${surveyId}/analysis/trend`, { params: { days } })).data
+}
+
+/** 前后测追踪（PKG-05）：另一次测量可选的问卷。 */
+export interface PairedPartner {
+  id: number
+  title: string
+  state: string
+}
+
+/** 可以作配对码的单行文本题；tagged 表示标了配对码。 */
+export interface PairedCodeItem {
+  code: string
+  title: string
+  tagged: boolean
+}
+
+export interface PairedVariables {
+  codeItems: PairedCodeItem[]
+  partnerCodeItems: PairedCodeItem[]
+  /** 两份问卷都有的数值结果，code 是编号。 */
+  outcomes: Array<{ code: string; label: string; kind: CompareOutcomeVariable['kind'] }>
+}
+
+export interface PairedRequest {
+  partnerId: number
+  /** 这份问卷的角色。 */
+  role: 'post' | 'pre'
+  code: string
+  partnerCode: string
+  outcomes: string[]
+  acceptNear: boolean
+  excludeFlagged: boolean
+}
+
+export interface PairedWave {
+  surveyId: number
+  title: string
+  versionNumber: number
+  responses: number
+}
+
+export interface PairedMatching {
+  pairs: number
+  exact: number
+  nearAccepted: number
+  nearCandidates: Array<{ pre: string; post: string }>
+  unmatchedPre: number
+  unmatchedPost: number
+  unmatchedPreCodes: string[]
+  unmatchedPostCodes: string[]
+  duplicatePre: Array<{ code: string; count: number }>
+  duplicatePost: Array<{ code: string; count: number }>
+  invalidPre: number
+  invalidPost: number
+}
+
+/** 一个结果的配对比较，difference 是后测 − 前测。 */
+export interface PairedOutcome {
+  id: string
+  label: string
+  n: number
+  preMean: number | null
+  postMean: number | null
+  difference: number | null
+  sd: number | null
+  ciLow: number | null
+  ciHigh: number | null
+  statistic: number | null
+  df: number | null
+  pValue: number | null
+  pHolm: number | null
+  significant: boolean
+  effect: { kind: 'dz'; value: number; magnitude: CompareEffect['magnitude'] } | null
+  notes: string[]
+}
+
+export interface PairedResult {
+  pre: PairedWave
+  post: PairedWave
+  acceptNear: boolean
+  excludeFlagged: boolean
+  matching: PairedMatching
+  outcomes: PairedOutcome[]
+}
+
+export async function getPairedPartners(surveyId: number | string) {
+  return (await http.get<PairedPartner[]>(`/surveys/${surveyId}/analysis/paired/partners`)).data
+}
+
+export async function getPairedVariables(surveyId: number | string, partnerId: number) {
+  return (await http.get<PairedVariables>(`/surveys/${surveyId}/analysis/paired/variables`, { params: { partnerId } })).data
+}
+
+export async function runPaired(surveyId: number | string, body: PairedRequest) {
+  return (await http.post<PairedResult>(`/surveys/${surveyId}/analysis/paired`, body)).data
 }

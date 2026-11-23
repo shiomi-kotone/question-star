@@ -105,6 +105,26 @@ class ScenarioPacksTest {
                 .extracting(Diagnostic::message).singleElement().asString().contains("还没有知情同意题");
     }
 
+    /** PKG-05：配对码要单行文本、必答、只放一道；配对码不用挂靠研究问题（不报 RES-03 的“没有对应研究问题”）。 */
+    @Test
+    @SuppressWarnings("unchecked")
+    void pairCodeRules() {
+        Map<String, Object> research = copy(PACKS.find("research").starter("研究"));
+        List<Map<String, Object>> blocks = (List<Map<String, Object>>) research.get("blocks");
+        List<Object> page = (List<Object>) blocks.get(1).get("items");
+        page.add(Map.of("id", "i_code", "code", "code", "type", "short_text", "title", "配对码", "required", true, "tags", List.of("pair-code")));
+        CompileReport good = compile(research);
+        assertThat(codes(good)).doesNotContain("PKG-05");
+        assertThat(good.diagnostics()).noneMatch(diagnostic -> diagnostic.code().equals("RES-03") && diagnostic.message().contains("配对码"));
+
+        page.set(0, Map.of("id", "i_code", "code", "code", "type", "short_text", "title", "配对码", "tags", List.of("pair-code")));
+        page.add(Map.of("id", "i_code2", "code", "code2", "type", "number", "title", "学号后四位", "required", true, "tags", List.of("pair-code")));
+        assertThat(compile(research).diagnostics()).filteredOn(diagnostic -> diagnostic.code().equals("PKG-05")).extracting(Diagnostic::message)
+                .anySatisfy(message -> assertThat(message).contains("不是必答"))
+                .anySatisfy(message -> assertThat(message).contains("单行文本题"))
+                .anySatisfy(message -> assertThat(message).contains("标了 2 道"));
+    }
+
     @Test
     void assessmentRefusesResultFeedbackForRestrictedScales() {
         ScaleDefinition clinical = scale("t-clinical", false);

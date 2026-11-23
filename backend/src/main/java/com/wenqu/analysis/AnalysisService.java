@@ -288,6 +288,19 @@ public class AnalysisService {
 
     public record Evidence(int n, Map<String, Map<String, Object>> items, Set<String> randomized, List<Map<String, Object>> researchQuestions) {}
 
+    /**
+     * 前后测配对（PKG-05）用的一次测量：范围和分析页的默认相同（当前发布版本，合并可比的旧版本），不套筛选。
+     * responseIds 和 rows 一一对应，rows 是“变量名 → 值”。
+     */
+    public record Wave(String title, SurveyDefinition survey, List<ScaleDefinition> scales, int versionNumber, List<Long> responseIds,
+                       List<Map<String, Object>> rows) {}
+
+    public Wave wave(Long surveyId, boolean excludeFlagged) {
+        Dataset data = dataset(surveyId, null, null, excludeFlagged);
+        return new Wave(access.active(surveyId).getTitle(), data.survey(), usedScales(data.version()), data.version().getNumber(),
+                data.collected().stream().map(collected -> collected.row().getId()).toList(), data.rows());
+    }
+
     /** scope 决定取哪些版本的答卷，统计按目标版本的定义做。 */
     private record Dataset(VersionScopes.Scope scope, SurveyDefinition survey, List<Collected> collected) {
         VersionRow version() {

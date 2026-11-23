@@ -66,7 +66,7 @@ public final class ResearchPack implements ScenarioPack {
 
     @Override
     public List<PackRule> rules() {
-        return List.of(ResearchPack::consentFirst, ResearchPack::hasResearchQuestions);
+        return List.of(ResearchPack::consentFirst, ResearchPack::hasResearchQuestions, ResearchPack::pairCode);
     }
 
     /** PKG-04：研究伦理要求先征得同意，再收集任何回答。 */
@@ -81,6 +81,28 @@ public final class ResearchPack implements ScenarioPack {
         } else if (!"consent".equals(first.get().type())) {
             check.warning("PKG-04", "第一道要回答的题不是知情同意题。研究问卷应该先征得同意，再收集回答", "item", first.get().id(), null);
         }
+    }
+
+    /**
+     * PKG-05：前后测配对码。配对码要用单行文本题、必答，一份问卷只放一道；否则配对时分不清用哪道题，或者没写的人配不上。
+     * 两次测量的问卷各放一道，配对时选上即可，这里只检查单份问卷。
+     */
+    static void pairCode(PackRule.Check check) {
+        List<Item> tagged = check.itemsInFlowOrder().stream().filter(item -> item.hasTag("pair-code")).toList();
+        for (Item item : tagged) {
+            if (!"short_text".equals(item.type())) {
+                check.warning("PKG-05", "前后测配对码要用单行文本题，“" + label(item) + "”不是，配对时选不到它", "item", item.id(), null);
+            } else if (!item.required()) {
+                check.warning("PKG-05", "配对码“" + label(item) + "”不是必答，没写的人两次的答卷对不上", "item", item.id(), "required");
+            }
+        }
+        if (tagged.size() > 1) {
+            check.warning("PKG-05", "标了 " + tagged.size() + " 道前后测配对码，一份问卷放一道就够了", "item", tagged.get(1).id(), null);
+        }
+    }
+
+    private static String label(Item item) {
+        return item.title() == null || item.title().isBlank() ? item.code() : item.title();
     }
 
     /** RES-01：研究问卷从研究问题出发。没有研究问题时，研究问题对照（RES-03）也无从检查。 */

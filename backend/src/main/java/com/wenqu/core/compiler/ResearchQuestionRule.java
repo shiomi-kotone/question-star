@@ -29,13 +29,14 @@ final class ResearchQuestionRule implements CheckRule {
         }
     }
 
-    /** 知情同意、注意力题、背景题（描述样本构成）和只用于控制流程的题不用回答研究问题。 */
+    /** 知情同意、注意力题、背景题（描述样本构成）、前后测配对码（PKG-05）和只用于控制流程的题不用回答研究问题。 */
     private static boolean isOrphan(CompileContext context, Item item) {
         return context.isAnswerable(item)
                 && item.rq().isEmpty()
                 && !"consent".equals(item.type())
                 && !item.hasTag("attention-check")
                 && !item.hasTag("background")
+                && !item.hasTag("pair-code")
                 && !context.referenced.contains(item.code());
     }
 }

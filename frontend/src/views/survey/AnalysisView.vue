@@ -11,6 +11,7 @@ import { isSmallSample } from '@/analysis/crosstab'
 import { formatCount } from '@/analysis/format'
 import InsightPanel from '@/ai/InsightPanel.vue'
 import PackagePanel from '@/analysis/PackagePanel.vue'
+import PairedPanel from '@/analysis/PairedPanel.vue'
 import CodingPanel from '@/coding/CodingPanel.vue'
 import {
   getSummary,
@@ -169,6 +170,7 @@ onMounted(() => {
         />
         <ComparePanel :survey-id="surveyId" :scope="scope" @selection="comparison = $event" @result="comparisonResult = $event" />
         <CorrelationPanel :survey-id="surveyId" :scope="scope" @selection="correlation = $event" @result="correlationResult = $event" />
+        <PairedPanel :survey-id="surveyId" :scope="scope" />
         <RobustnessPanel
           :survey-id="surveyId"
           :results="summary.results"

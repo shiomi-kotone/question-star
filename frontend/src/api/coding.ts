@@ -2,12 +2,24 @@ import { http } from './http'
 
 /** 开放题编码（RSP-07、AI-15）。手动编码不依赖 AI；AI 只给建议，研究者复核后才算数。 */
 
+/** 一个编码的频数：只数研究者复核过的回答，percent 是占已复核回答的百分比。 */
+export interface CodeCount {
+  codeId: number
+  label: string
+  count: number
+  percent: number | null
+}
+
 export interface CodableItem {
   code: string
   title: string
   type: string
   answered: number
   reviewed: number
+  /** 按频数从高到低。 */
+  codes: CodeCount[]
+  /** 复核过但没归入任何编码的条数。 */
+  uncoded: number
 }
 
 export interface CodingCode {
