@@ -34,6 +34,8 @@ export interface StreamTotals {
   started: number
   completed: number
   declined: number
+  /** 因配额已满结束（DST-10），答案不保留，只画到第一个题组之前。 */
+  screened: number
   dropped: number
   active: number
   /** 重放的结束页和存下的不一致的完成答卷。 */

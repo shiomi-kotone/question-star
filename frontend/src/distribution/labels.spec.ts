@@ -19,6 +19,7 @@ function link(overrides: Partial<Distribution> = {}): Distribution {
     collected: 3,
     started: 5,
     createdAt: '2026-11-17T02:00:00Z',
+    invited: null,
     ...overrides,
   }
 }

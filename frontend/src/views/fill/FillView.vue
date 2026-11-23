@@ -1,12 +1,36 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { askInterview, assignSession, autosaveSession, getChallenge, getForm, issueReceipt, startSession, submitSession, verifyPassword, type AssessmentResult, type Echo, type PublicForm } from '@/api/fill'
+import {
+  askInterview,
+  assignSession,
+  autosaveSession,
+  checkQuota,
+  getChallenge,
+  getForm,
+  issueReceipt,
+  startSession,
+  submitSession,
+  verifyPassword,
+  type AssessmentResult,
+  type Echo,
+  type PublicForm,
+} from '@/api/fill'
 import { solve } from '@/fill/humanCheck'
 import type { ApiError } from '@/api/http'
 import RippleMark from '@/components/ui/RippleMark.vue'
 import UiDialog from '@/components/ui/UiDialog.vue'
-import { closedMessage as describeClosed, forgetPass, loadPass, savePass, startFailure, verifyFailure } from '@/fill/access'
+import {
+  closedMessage as describeClosed,
+  forgetPass,
+  loadPass,
+  QUOTA_FULL_MESSAGE,
+  rosterDisclosure,
+  savePass,
+  startFailure,
+  verifyFailure,
+} from '@/fill/access'
+import { reportHeight } from '@/fill/embed'
 import FillForm from '@/fill/FillForm.vue'
 import EchoReport from '@/fill/EchoReport.vue'
 import ResultReport from '@/fill/ResultReport.vue'
@@ -23,7 +47,11 @@ const AUTOSAVE_DELAY = 1500
 
 const route = useRoute()
 const code = String(route.params.code)
-const tokenKey = `wenqu.fill.${code}`
+/** 名单链接的个人码（DST-12），公开链接为 null。 */
+const invite = typeof route.params.invite === 'string' && route.params.invite ? route.params.invite : null
+/** 嵌入别的网页时（DST-15）去掉外边距，并把高度告诉外层页面。 */
+const embedded = route.query.embed === '1'
+const tokenKey = invite ? `wenqu.fill.${code}.${invite}` : `wenqu.fill.${code}`
 
 const phase = ref<Phase>('loading')
 const form = shallowRef<PublicForm | null>(null)
@@ -89,6 +117,10 @@ const disclosure = computed(() => {
   if (anonymity === 'identified') {
     return { records: '你的答案、填写时长，以及问卷中要求填写的身份信息', omits: 'IP 地址' }
   }
+  // 名单链接（DST-12）：答卷和名单上的人对应，就不能再说“不记录姓名”。
+  if (form.value?.roster === 'linked') {
+    return { records: '你的答案、填写时长、一个不可反查身份的设备标记，以及这份答卷对应名单上的你', omits: '账号和 IP 地址' }
+  }
   return { records: '你的答案、填写时长和一个不可反查身份的设备标记', omits: '姓名、账号和 IP 地址' }
 })
 
@@ -105,6 +137,8 @@ const interviewLine = computed(() =>
 )
 
 const policy = computed(() => receiptPolicy(form.value?.definition))
+/** 透明声明：个人链接记了什么（DST-12）。 */
+const rosterLine = computed(() => rosterDisclosure(form.value?.roster))
 const receiptLine = computed(() => receiptDisclosure(policy.value))
 
 const hidden = computed(() => {
@@ -160,7 +194,7 @@ function forgetToken() {
 
 async function open() {
   try {
-    form.value = await getForm(code, pass.value)
+    form.value = await getForm(code, pass.value, invite)
     if (form.value.status === 'password_required') {
       // 带着的令牌失效了（过期、作者改了密码、服务重启），重新输入。
       if (pass.value) forgetPass(code)
@@ -219,7 +253,9 @@ async function startFilling() {
   const token = savedToken() ?? newToken()
   rememberToken(token)
   try {
-    const session = await startSession(code, token, hidden.value, deviceId(), pass.value)
+    const session = await startSession(code, token, hidden.value, deviceId(), pass.value, invite)
+    // 个人链接在别的设备上开始过：服务端接着那一份，这台设备以后也用它。
+    if (session.sessionId !== token) rememberToken(session.sessionId)
     if (session.state !== 'in_progress') {
       forgetToken()
       forgetReceipt(code)
@@ -235,6 +271,17 @@ async function startFilling() {
       initialAnswers: session.answers,
       // 随机分组走到时才由服务端分配（LOG-15）。
       resolveAssignment: (answers) => assignSession(session.sessionId, answers),
+      // 配额（DST-10）：翻过有配额题的页之前问一次，名额满了就结束。
+      checkpoint: form.value?.quota
+        ? {
+            ...form.value.quota,
+            run: async (answers) => {
+              const checked = await checkQuota(session.sessionId, answers)
+              if (checked.screened) screenOut()
+              return !checked.screened
+            },
+          }
+        : undefined,
     })
     // 问卷一开头就是随机分组时，第一页之前就要分好。
     if (created.pages.value.length === 0 && created.pending.value !== null) await created.resolvePending()
@@ -293,6 +340,10 @@ async function submit() {
       startHumanCheck(sessionId.value)
       result = await submitSession(sessionId.value, { ...body, ...(await humanCheckFor()) })
     }
+    if (result.screened) {
+      screenOut()
+      return
+    }
     ending.value = form.value.definition.endings.find((candidate) => candidate.id === result.ending) ?? null
     // 新发的码优先；作答中已经领过码的，用本机保存的那个。显示一次后不再留在本机。
     doneReceipt.value = result.receipt ?? (result.receiptIssued ? (loadReceipt(code) ?? '') : '')
@@ -312,6 +363,17 @@ async function submit() {
   } finally {
     submitting.value = false
   }
+}
+
+/** 名额已满（DST-10）：这次作答已经结束，服务端没有留下答案，本机也忘掉会话。 */
+function screenOut() {
+  if (saveTimer !== null) clearTimeout(saveTimer)
+  saveTimer = null
+  forgetToken()
+  forgetReceipt(code)
+  closedOverride.value = QUOTA_FULL_MESSAGE
+  phase.value = 'closed'
+  window.scrollTo({ top: 0 })
 }
 
 /** 等后台的人机验证算完；通常作答期间早就算好了。 */
@@ -358,15 +420,22 @@ async function copyReceipt() {
   }
 }
 
-onMounted(() => void open())
+let stopReporting: (() => void) | null = null
+const mainElement = ref<HTMLElement | null>(null)
+
+onMounted(() => {
+  void open()
+  if (embedded && mainElement.value) stopReporting = reportHeight(window, mainElement.value)
+})
 onBeforeUnmount(() => {
+  stopReporting?.()
   humanAbort.abort()
   if (saveTimer !== null) clearTimeout(saveTimer)
 })
 </script>
 
 <template>
-  <main class="fill" :data-fill-theme="themeId">
+  <main ref="mainElement" class="fill" :class="{ embedded }" :data-fill-theme="themeId">
     <div class="sheet">
       <p v-if="phase === 'loading'" class="status loading sans" role="status"><RippleMark :size="24" />正在打开问卷</p>
 
@@ -414,6 +483,10 @@ onBeforeUnmount(() => {
           <template v-if="interviewLine">
             <dt>AI 追问</dt>
             <dd>{{ interviewLine }}</dd>
+          </template>
+          <template v-if="rosterLine">
+            <dt>个人链接</dt>
+            <dd>{{ rosterLine }}</dd>
           </template>
         </dl>
         <p class="note sans">以上内容由问卷的实际设置自动生成</p>
@@ -471,6 +544,12 @@ onBeforeUnmount(() => {
   justify-content: center;
   min-height: 100vh;
   padding: var(--space-6) var(--space-5);
+}
+
+/* 嵌入时高度跟着内容走，由外层页面调整 iframe 的高度。 */
+.fill.embedded {
+  min-height: 0;
+  padding: var(--space-4);
 }
 
 .sheet {

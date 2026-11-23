@@ -95,6 +95,11 @@ export function createRunner(
      * 作者预览不给，随机分组按预览里选的组走。
      */
     resolveAssignment?: (answers: Record<string, Value>) => Promise<Record<string, Value>>
+    /**
+     * 配额（DST-10）：页上有 codes 里的题（或 everyPage）时，翻页前先问服务端。
+     * run 返回 false 表示这次作答已经结束（名额已满），不再翻页，由调用方换成结束画面。
+     */
+    checkpoint?: { codes: string[]; everyPage: boolean; run: (answers: Record<string, Value>) => Promise<boolean> }
   },
 ): FillRunner {
   const answers = ref<Record<string, Value>>({ ...(options.initialAnswers ?? {}) })
@@ -192,6 +197,32 @@ export function createRunner(
     const found = validatePage(current)
     problems.value = found
     if (found.length > 0) return false
+    if (needsCheckpoint(current)) return runCheckpoint().then((go) => (go ? advance() : false))
+    return advance()
+  }
+
+  function needsCheckpoint(target: FillPage): boolean {
+    const checkpoint = options.checkpoint
+    if (!checkpoint) return false
+    return checkpoint.everyPage || target.items.some((entry) => entry.item.code !== undefined && checkpoint.codes.includes(entry.item.code))
+  }
+
+  /** 和分组共用“忙”的状态：问的时候翻页按钮不可点，出错时显示在同一个位置。 */
+  async function runCheckpoint(): Promise<boolean> {
+    if (assigning.value || !options.checkpoint) return false
+    assigning.value = true
+    assignError.value = ''
+    try {
+      return await options.checkpoint.run(answers.value)
+    } catch (cause) {
+      assignError.value = (cause as { message?: string }).message ?? '网络不稳定，请再点一次'
+      return false
+    } finally {
+      assigning.value = false
+    }
+  }
+
+  function advance(): boolean | Promise<boolean> {
     if (index.value >= pages.value.length - 1 && pending.value !== null) {
       // 这一页后面是还没分配的随机分组：分配好了再翻页。
       const before = pages.value.length

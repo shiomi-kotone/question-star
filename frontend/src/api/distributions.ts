@@ -7,7 +7,8 @@ export type DistributionStatus = 'open' | 'paused' | 'not_started' | 'ended' | '
 export interface Distribution {
   id: number
   name: string
-  channel: string
+  /** link 公开链接；roster 名单链接，只接受名单里的个人码（DST-12）。 */
+  channel: 'link' | 'roster'
   code: string
   /** 作者设置的开关。 */
   state: 'open' | 'paused' | 'closed'
@@ -23,6 +24,8 @@ export interface Distribution {
   collected: number
   started: number
   createdAt: string
+  /** 名单链接的名单人数（不含停用的），公开链接为 null。 */
+  invited: number | null
 }
 
 /** 只放要改的字段；opensAt、closesAt、maxResponses 传 null 表示清除。 */
@@ -40,8 +43,44 @@ export async function listDistributions(surveyId: string) {
   return (await http.get<Distribution[]>(`/surveys/${surveyId}/distributions`)).data
 }
 
-export async function createDistribution(surveyId: string, name: string) {
-  return (await http.post<Distribution>(`/surveys/${surveyId}/distributions`, { name })).data
+export async function createDistribution(surveyId: string, name: string, channel: 'link' | 'roster' = 'link') {
+  return (await http.post<Distribution>(`/surveys/${surveyId}/distributions`, { name, channel })).data
+}
+
+/** 回收概览的同一套口径（MGT-09），每个链接一份。 */
+export interface ChannelOverview {
+  started: number
+  submitted: number
+  flagged: number
+  declined: number
+  screened: number
+  dropped: number
+  active: number
+  invalid: number
+  withdrawn: number
+  completionRate: number | null
+  medianDurationMs: number | null
+}
+
+/** 渠道分析（DST-16）：各链接的回收情况和完成率差异的卡方检验。 */
+export interface ChannelComparison {
+  channels: Array<{
+    id: number
+    name: string
+    roster: boolean
+    invited: number | null
+    opened: number | null
+    overview: ChannelOverview
+    /** 名单链接：完成 / 名单人数的百分数。 */
+    responseRate: number | null
+  }>
+  completion: { chiSquare: number; df: number; pValue: number; significant: boolean; lowExpected: boolean; cramersV: number; n: number } | null
+  /** 不做检验的原因。 */
+  skipped: string | null
+}
+
+export async function compareChannels(surveyId: string) {
+  return (await http.get<ChannelComparison>(`/surveys/${surveyId}/distributions/compare`)).data
 }
 
 export async function updateDistribution(id: number, patch: DistributionPatch) {

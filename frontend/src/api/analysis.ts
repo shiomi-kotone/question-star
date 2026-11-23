@@ -5,7 +5,7 @@ import { http } from './http'
 import type { Page } from './surveys'
 
 /**
- * 回收概况（MGT-09）。分类和水流图相同：started = submitted + flagged + declined + dropped + active，
+ * 回收概况（MGT-09）。分类和水流图相同：started = submitted + flagged + declined + screened + dropped + active，
  * 无效和撤回不算开始。completionRate 是百分数。
  */
 export interface SurveyOverview {
@@ -13,6 +13,8 @@ export interface SurveyOverview {
   submitted: number
   flagged: number
   declined: number
+  /** 因配额已满结束（DST-10）。 */
+  screened: number
   dropped: number
   active: number
   invalid: number

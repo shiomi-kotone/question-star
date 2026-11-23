@@ -2,8 +2,23 @@ import type { Compiled, Value } from '@/engine/types'
 import type { SurveyDefinition } from '@/protocol/survey'
 import { http } from './http'
 
-/** 问卷本身的状态优先，其次是投放（DST-04～07）：暂停、未开始、已截止、已满、要密码。 */
-export type FormStatus = 'open' | 'paused' | 'ended' | 'not_published' | 'not_started' | 'full' | 'password_required'
+/** 问卷本身的状态优先，其次是投放（DST-04～07）：暂停、未开始、已截止、已满，然后是名单链接的个人码（DST-12），最后要密码。 */
+export type FormStatus =
+  | 'open'
+  | 'paused'
+  | 'ended'
+  | 'not_published'
+  | 'not_started'
+  | 'full'
+  | 'invite_required'
+  | 'invite_used'
+  | 'password_required'
+
+/** 配额检查点（DST-10）：页上有 codes 里的题时翻页前问一次；everyPage 为真时每页都问。 */
+export interface QuotaCheckpoint {
+  codes: string[]
+  everyPage: boolean
+}
 
 /** 访问密码通过后的通行令牌放在这个请求头里，不进 URL。 */
 export const PASS_HEADER = 'X-Pass-Token'
@@ -19,6 +34,10 @@ export interface PublicForm {
   closesAt: string | null
   /** AI 访谈追问可用（全局开启、模型可用、问卷没关 AI）。为 false 时访谈题就是普通多行文本题（AI-11）。 */
   interviewEnabled?: boolean
+  /** 有启用的配额时才有。 */
+  quota?: QuotaCheckpoint | null
+  /** 名单链接（DST-12）：anonymous 名单只记是否填完，linked 答卷和名单对应；公开链接为空。 */
+  roster?: 'anonymous' | 'linked' | null
 }
 
 /** AI 访谈题的当前对话（AI-11）。turns 里带着服务端发出追问时的签名。 */
@@ -56,6 +75,8 @@ export interface SubmitResult {
   result?: AssessmentResult | null
   /** 回声（FIL-16），开启了才有。 */
   echo?: Echo | null
+  /** 名额已满（DST-10），这次作答没有收下。 */
+  screened?: boolean
 }
 
 /** 回声：同辈的汇总。waiting 表示答卷还不够门槛，只有 n 和 threshold。 */
@@ -139,8 +160,8 @@ function passHeaders(pass?: string | null) {
 }
 
 /** 设了密码的链接，没带有效令牌时只返回标题，status 为 password_required。 */
-export async function getForm(code: string, pass?: string | null) {
-  return (await http.get<PublicForm>(`/public/f/${code}`, { headers: passHeaders(pass) })).data
+export async function getForm(code: string, pass?: string | null, invite?: string | null) {
+  return (await http.get<PublicForm>(`/public/f/${code}`, { headers: passHeaders(pass), params: invite ? { invite } : undefined })).data
 }
 
 /** DST-07：密码正确时返回短期通行令牌；错误时是 401 PASSWORD_WRONG，错太多次是 429 RATE_LIMITED。 */
@@ -149,8 +170,21 @@ export async function verifyPassword(code: string, password: string) {
 }
 
 /** clientToken 由前端生成并保存，同一个 token 再次请求时返回原来的会话，用于断点续答。 */
-export async function startSession(code: string, clientToken: string, hidden: Record<string, Value>, deviceId?: string, pass?: string | null) {
-  return (await http.post<FillSession>(`/public/f/${code}/sessions`, { clientToken, hidden, deviceId }, { headers: passHeaders(pass) })).data
+export async function startSession(
+  code: string,
+  clientToken: string,
+  hidden: Record<string, Value>,
+  deviceId?: string,
+  pass?: string | null,
+  invite?: string | null,
+) {
+  return (await http.post<FillSession>(`/public/f/${code}/sessions`, { clientToken, hidden, deviceId, invite: invite ?? undefined }, { headers: passHeaders(pass) }))
+    .data
+}
+
+/** 配额（DST-10）：翻过有配额题的页之前问一次；screened 为真时这次作答已经结束。answers 只用来判断，不保存。 */
+export async function checkQuota(sessionId: string, answers: Record<string, Value>) {
+  return (await http.post<{ screened: boolean; message: string | null }>(`/public/sessions/${sessionId}/quota`, { answers })).data
 }
 
 export async function autosaveSession(sessionId: string, answers: Record<string, Value>) {

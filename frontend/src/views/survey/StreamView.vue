@@ -186,6 +186,7 @@ onMounted(async () => {
           <div class="tile raised">
             <span class="label">拒绝知情同意</span>
             <strong class="mono">{{ formatCount(totals.declined) }}</strong>
+            <span v-if="totals.screened > 0" class="hint">另有配额已满 <span class="mono">{{ formatCount(totals.screened) }}</span></span>
           </div>
           <div class="tile raised">
             <span class="label">流失</span>

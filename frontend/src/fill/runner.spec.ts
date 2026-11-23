@@ -73,3 +73,38 @@ describe('随机分组走到时才分配（LOG-15）', () => {
     expect(runner.pages.value.map((page) => page.block.id)).toContain('b_frame_a')
   })
 })
+
+describe('配额检查点（DST-10）', () => {
+  function quotaRunner(run: (answers: Record<string, Value>) => Promise<boolean>, codes = ['年级'], everyPage = false) {
+    return createRunner(definition, compiled, {
+      assignments: { f_group: 'A' },
+      hidden: {},
+      seed: 's',
+      initialAnswers: answered,
+      checkpoint: { codes, everyPage, run },
+    })
+  }
+
+  it('页上有配额题时先问，放行后才翻页', async () => {
+    const run = vi.fn(async () => true)
+    const runner = quotaRunner(run)
+    // 第一页是知情同意，没有配额题，直接翻页
+    expect(await runner.next()).toBe(true)
+    expect(run).not.toHaveBeenCalled()
+    expect(await runner.next()).toBe(true)
+    expect(run).toHaveBeenCalledWith(answered)
+    expect(runner.index.value).toBe(2)
+  })
+
+  it('名额已满时不翻页；出错时提示并留在原页', async () => {
+    const screened = quotaRunner(async () => false, [], true)
+    expect(await screened.next()).toBe(false)
+    expect(screened.index.value).toBe(0)
+    const failing = quotaRunner(async () => {
+      throw { message: '网络断了' }
+    }, [], true)
+    expect(await failing.next()).toBe(false)
+    expect(failing.assignError.value).toBe('网络断了')
+    expect(failing.assigning.value).toBe(false)
+  })
+})

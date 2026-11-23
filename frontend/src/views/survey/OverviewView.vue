@@ -55,7 +55,7 @@ const counts = computed(() => {
   const completed = data.submitted + data.flagged
   return [
     { label: '完成', value: formatCount(completed), hint: data.flagged > 0 ? `其中可疑 ${formatCount(data.flagged)}` : '' },
-    { label: '拒绝知情同意', value: formatCount(data.declined) },
+    { label: '拒绝知情同意', value: formatCount(data.declined), hint: data.screened > 0 ? `另有配额已满 ${formatCount(data.screened)}` : '' },
     { label: '流失', value: formatCount(data.dropped), danger: data.dropped > 0 },
     { label: '填写中', value: formatCount(data.active), hint: `${data.activeWindowMinutes} 分钟内还有动作` },
     { label: '完成率', value: formatPercent(data.completionRate), hint: `完成 ${formatCount(completed)} / 开始 ${formatCount(data.started)}` },

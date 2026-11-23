@@ -74,7 +74,8 @@ const router = createRouter({
         { path: 'preview', name: 'survey-preview', component: () => import('@/views/survey/PreviewView.vue') },
       ],
     },
-    { path: '/f/:code', name: 'fill', component: () => import('@/views/fill/FillView.vue') },
+    // 名单链接的个人链接（DST-12）多一段个人码：/f/投放码/个人码
+    { path: '/f/:code/:invite?', name: 'fill', component: () => import('@/views/fill/FillView.vue') },
     { path: '/receipt', name: 'receipt', component: () => import('@/views/receipt/ReceiptView.vue') },
     { path: '/share/:token', name: 'share', component: () => import('@/views/share/SharedReportView.vue') },
     { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFoundView.vue') },

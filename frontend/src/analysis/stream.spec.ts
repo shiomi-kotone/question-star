@@ -25,7 +25,7 @@ const stream: SurveyStream = {
   versionId: 1,
   versionNumber: 1,
   definition,
-  totals: { started: 20, completed: 8, declined: 0, dropped: 12, active: 0, mismatch: 0 },
+  totals: { started: 20, completed: 8, declined: 0, screened: 0, dropped: 12, active: 0, mismatch: 0 },
   nodes: {
     'block:b1': node('block', { passed: 20, entered: 20, left: 8 }),
     'block:b2': node('block', { passed: 12, entered: 12, left: 4 }),
