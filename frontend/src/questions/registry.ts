@@ -1,7 +1,7 @@
 import type { Component } from 'vue'
 import { hasInterviewText } from '@/fill/interview'
 import type { Item } from '@/protocol/survey'
-import { hasAllRows, hasBoolean, hasNumber, hasOptionAnswer, hasText, optionEntries } from './model'
+import { hasAllBlanks, hasAllRowPicks, hasAllRows, hasBoolean, hasNumber, hasOptionAnswer, hasText, isRankingDone, optionEntries } from './model'
 import ChoicesSettings from './settings/ChoicesSettings.vue'
 import ConsentSettings from './settings/ConsentSettings.vue'
 import DateSettings from './settings/DateSettings.vue'
@@ -15,6 +15,11 @@ import ConsentWidget from './widgets/ConsentWidget.vue'
 import DateWidget from './widgets/DateWidget.vue'
 import DropdownWidget from './widgets/DropdownWidget.vue'
 import MatrixWidget from './widgets/MatrixWidget.vue'
+import MatrixMultiWidget from './widgets/MatrixMultiWidget.vue'
+import MultiBlankWidget from './widgets/MultiBlankWidget.vue'
+import RankingWidget from './widgets/RankingWidget.vue'
+import SliderWidget from './widgets/SliderWidget.vue'
+import SliderSettings from './settings/SliderSettings.vue'
 import MultiChoiceWidget from './widgets/MultiChoiceWidget.vue'
 import NoteWidget from './widgets/NoteWidget.vue'
 import NumberWidget from './widgets/NumberWidget.vue'
@@ -179,6 +184,69 @@ export const questionTypes: QuestionTypeDefinition[] = [
       },
     }),
     isAnswered: hasAllRows,
+  },
+  {
+    type: 'matrix_multiple',
+    label: '矩阵多选',
+    group: '量表',
+    answerable: true,
+    widget: MatrixMultiWidget,
+    settings: MatrixSettings,
+    create: () => ({
+      title: '你在下面这些场景里用 AI 做什么？',
+      required: true,
+      props: {
+        rows: [
+          { value: 'a', label: '第 1 行' },
+          { value: 'b', label: '第 2 行' },
+        ],
+        columns: [
+          { value: '1', label: '列 1' },
+          { value: '2', label: '列 2' },
+          { value: '3', label: '列 3' },
+        ],
+      },
+    }),
+    isAnswered: hasAllRowPicks,
+  },
+  {
+    type: 'slider',
+    label: '滑块',
+    group: '量表',
+    answerable: true,
+    widget: SliderWidget,
+    settings: SliderSettings,
+    create: () => ({ title: '滑块题', required: true, props: { min: 0, max: 100, step: 1, minLabel: '0', maxLabel: '100' } }),
+    isAnswered: hasNumber,
+  },
+  {
+    type: 'ranking',
+    label: '排序',
+    group: '选择',
+    answerable: true,
+    widget: RankingWidget,
+    settings: ChoicesSettings,
+    create: () => ({ title: '请按重要程度排序', required: true, props: { choices: [1, 2, 3].map((n) => ({ value: String(n), label: `选项 ${n}` })) } }),
+    isAnswered: isRankingDone,
+  },
+  {
+    type: 'multi_blank',
+    label: '多项填空',
+    group: '填写',
+    answerable: true,
+    widget: MultiBlankWidget,
+    settings: MatrixSettings,
+    create: () => ({
+      title: '请填写以下信息',
+      required: true,
+      props: {
+        rows: [
+          { value: 'a', label: '第 1 空' },
+          { value: 'b', label: '第 2 空' },
+        ],
+      },
+    }),
+    isAnswered: hasAllBlanks,
   },
   {
     type: 'consent',

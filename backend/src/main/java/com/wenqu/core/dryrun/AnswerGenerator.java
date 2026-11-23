@@ -51,6 +51,10 @@ final class AnswerGenerator {
             case "rating" -> level(1, size(props, "max", 5), fixedLevel);
             case "nps" -> level(0, 11, fixedLevel);
             case "matrix_single" -> matrix(props, fixedLevel);
+            case "slider" -> slider(props, fixedLevel);
+            case "matrix_multiple" -> matrixMultiple(props);
+            case "multi_blank" -> blanks(props, serial);
+            case "ranking" -> ranking(props);
             case "ai.interview" -> interview(serial);
             default -> null;
         };
@@ -245,6 +249,58 @@ final class AnswerGenerator {
             cells.put(String.valueOf(row.get("value")), String.valueOf(columns.get(index).get("value")));
         }
         return cells.isEmpty() ? null : cells;
+    }
+
+    /** 滑块：按刻度取值；连选模拟者固定在同一个比例位置。 */
+    private Object slider(Map<String, Object> props, Double fixedLevel) {
+        double min = props.get("min") instanceof Number number ? number.doubleValue() : 0;
+        double max = props.get("max") instanceof Number number ? number.doubleValue() : 100;
+        double step = props.get("step") instanceof Number number && number.doubleValue() > 0 ? number.doubleValue() : 1;
+        int steps = (int) Math.floor((max - min) / step + 1e-9);
+        if (steps < 0) {
+            return null;
+        }
+        int pick = fixedLevel == null ? random.nextInt(steps + 1) : (int) Math.round(fixedLevel * steps);
+        double value = min + pick * step;
+        return value == Math.rint(value) ? (Object) (long) value : (Object) value;
+    }
+
+    /** 矩阵多选：每行随机选 1 到全部列。 */
+    private Object matrixMultiple(Map<String, Object> props) {
+        List<Map<String, Object>> columns = options(props, "columns");
+        if (columns.isEmpty()) {
+            return null;
+        }
+        Map<String, Object> cells = new LinkedHashMap<>();
+        for (Map<String, Object> row : options(props, "rows")) {
+            List<String> picked = new ArrayList<>();
+            for (Map<String, Object> column : columns) {
+                if (random.nextDouble() < 0.4) {
+                    picked.add(String.valueOf(column.get("value")));
+                }
+            }
+            if (picked.isEmpty()) {
+                picked.add(String.valueOf(columns.get(random.nextInt(columns.size())).get("value")));
+            }
+            cells.put(String.valueOf(row.get("value")), picked);
+        }
+        return cells.isEmpty() ? null : cells;
+    }
+
+    private static Object blanks(Map<String, Object> props, int serial) {
+        Map<String, Object> cells = new LinkedHashMap<>();
+        for (Map<String, Object> row : options(props, "rows")) {
+            cells.put(String.valueOf(row.get("value")), TEXT + serial);
+        }
+        return cells.isEmpty() ? null : cells;
+    }
+
+    /** 排序：全部选项随机排一遍。 */
+    private Object ranking(Map<String, Object> props) {
+        List<String> values = new ArrayList<>();
+        options(props, "choices").forEach(choice -> values.add(String.valueOf(choice.get("value"))));
+        java.util.Collections.shuffle(values, random);
+        return values.isEmpty() ? null : values;
     }
 
     /** 访谈题只写回答，不模拟追问：追问要调用模型，空跑不花钱也不依赖网络。 */

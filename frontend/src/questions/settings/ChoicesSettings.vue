@@ -14,6 +14,8 @@ const emit = defineEmits<{ 'update:props': [props: Record<string, unknown>] }>()
 const choices = computed(() => optionsOf(props.item))
 const isSingle = computed(() => props.item.type === 'single_choice')
 const isMultiple = computed(() => props.item.type === 'multiple_choice')
+/** QT-18 排序题也用这个面板：只有选项文案，外加“要求排完全部”。 */
+const isRanking = computed(() => props.item.type === 'ranking')
 const scoring = computed(() => hasScores(choices.value))
 const minSelected = computed(() => numberProp(props.item, 'minSelected'))
 const maxSelected = computed(() => numberProp(props.item, 'maxSelected'))
@@ -117,7 +119,7 @@ function checked(event: Event): boolean {
             <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
         </div>
-        <div v-if="item.type !== 'dropdown'" class="qs-row__extra">
+        <div v-if="item.type !== 'dropdown' && !isRanking" class="qs-row__extra">
           <label class="qs-check">
             <input type="checkbox" :checked="!!choice.allowText" @change="setFlag(index, 'allowText', $event)" />
             允许填写文字
@@ -155,6 +157,19 @@ function checked(event: Event): boolean {
       </div>
     </template>
 
+    <label v-if="isRanking" class="qs-check">
+      <input type="checkbox" :checked="item.props?.rankAll !== false" @change="update({ rankAll: checked($event) ? undefined : false })" />
+      要求排完全部选项
+    </label>
+    <NumberField
+      v-if="isRanking && item.props?.rankAll === false"
+      label="至少排出前几名"
+      integer
+      :min="1"
+      :max="choices.length"
+      :model-value="numberProp(item, 'minRanked')"
+      @update:model-value="update({ minRanked: $event })"
+    />
     <label v-if="isSingle" class="qs-check">
       <input type="checkbox" :checked="scoring" @change="updateChoices(withScores(choices, checked($event)))" />
       选项分值

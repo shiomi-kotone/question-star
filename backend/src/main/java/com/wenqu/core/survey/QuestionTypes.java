@@ -47,6 +47,10 @@ public final class QuestionTypes {
         registry.register(new Scale("likert", "levels", 5, 1));
         registry.register(new Nps());
         registry.register(new MatrixSingle());
+        registry.register(new Slider());
+        registry.register(new MatrixMultiple());
+        registry.register(new MultiBlank());
+        registry.register(new Ranking());
         registry.register(new Note());
         registry.register(new Interview());
         return registry;
@@ -533,6 +537,265 @@ public final class QuestionTypes {
                 if (cell.getValue() != null && !columns.contains(String.valueOf(cell.getValue()))) {
                     return "选择的选项不存在";
                 }
+            }
+            return null;
+        }
+    }
+
+    /** QT-17 滑块：在 min～max 之间按 step 取一个数，缺省 0～100、步长 1。 */
+    private static final class Slider implements QuestionType {
+        @Override
+        public String id() {
+            return "slider";
+        }
+
+        @Override
+        public ExprType valueType(Map<String, Object> props) {
+            return ExprType.NUMBER;
+        }
+
+        static double min(Map<String, Object> props) {
+            Double value = decimal(props, "min");
+            return value == null ? 0 : value;
+        }
+
+        static double max(Map<String, Object> props) {
+            Double value = decimal(props, "max");
+            return value == null ? 100 : value;
+        }
+
+        static double step(Map<String, Object> props) {
+            Double value = decimal(props, "step");
+            return value == null || value <= 0 ? 1 : value;
+        }
+
+        @Override
+        public Optional<ExprRange.Interval> valueRange(Map<String, Object> props) {
+            return min(props) < max(props) ? Optional.of(new ExprRange.Interval(min(props), max(props))) : Optional.empty();
+        }
+
+        @Override
+        public List<String> checkProps(Map<String, Object> props) {
+            List<String> problems = new ArrayList<>();
+            if (min(props) >= max(props)) {
+                problems.add("滑块的最小值要小于最大值");
+            }
+            Double step = decimal(props, "step");
+            if (step != null && step <= 0) {
+                problems.add("滑块的步长要大于 0");
+            } else if (min(props) < max(props) && step(props) > max(props) - min(props)) {
+                problems.add("滑块的步长不能超过取值范围");
+            }
+            return problems;
+        }
+
+        @Override
+        public double answerSeconds(Map<String, Object> props, TimingModel timing) {
+            return timing.choiceBaseSeconds() + 2;
+        }
+
+        @Override
+        public String checkAnswer(Object answer, Map<String, Object> props) {
+            if (!(answer instanceof Number number)) {
+                return "请拖动滑块选择一个数";
+            }
+            double value = number.doubleValue();
+            if (value < min(props) || value > max(props)) {
+                return "数值超出滑块的范围";
+            }
+            double steps = (value - min(props)) / step(props);
+            if (Math.abs(steps - Math.rint(steps)) > 1e-6) {
+                return "数值不在滑块的刻度上";
+            }
+            return null;
+        }
+    }
+
+    /** QT-15 矩阵多选：每一行可以选多列，答案是“行 → 选中的列”。 */
+    private static final class MatrixMultiple implements QuestionType {
+        @Override
+        public String id() {
+            return "matrix_multiple";
+        }
+
+        @Override
+        public Shape shape() {
+            return Shape.MAP;
+        }
+
+        @Override
+        public ExprType valueType(Map<String, Object> props) {
+            return ExprType.MAP;
+        }
+
+        @Override
+        public Map<String, ExprType> rows(Map<String, Object> props) {
+            Map<String, ExprType> rows = new LinkedHashMap<>();
+            options(props, "rows").forEach(row -> rows.put(String.valueOf(row.get("value")), ExprType.listOf(ExprType.Kind.STRING)));
+            return rows;
+        }
+
+        @Override
+        public List<String> checkProps(Map<String, Object> props) {
+            List<String> problems = new ArrayList<>();
+            checkOptions(props, "rows", "矩阵的行", problems);
+            checkOptions(props, "columns", "矩阵的列", problems);
+            return problems;
+        }
+
+        @Override
+        public double answerSeconds(Map<String, Object> props, TimingModel timing) {
+            return options(props, "rows").size() * (timing.matrixRowSeconds() + 1);
+        }
+
+        @Override
+        public String checkAnswer(Object answer, Map<String, Object> props) {
+            if (!(answer instanceof Map<?, ?> cells)) {
+                return "答案格式不正确";
+            }
+            Set<String> rows = values(props, "rows");
+            Set<String> columns = values(props, "columns");
+            for (Map.Entry<?, ?> cell : cells.entrySet()) {
+                if (!rows.contains(String.valueOf(cell.getKey()))) {
+                    return "矩阵的行不存在";
+                }
+                if (cell.getValue() == null) {
+                    continue;
+                }
+                if (!(cell.getValue() instanceof List<?> picked)) {
+                    return "答案格式不正确";
+                }
+                Set<String> seen = new HashSet<>();
+                for (Object value : picked) {
+                    if (!(value instanceof String text) || !columns.contains(text)) {
+                        return "选择的选项不存在";
+                    }
+                    if (!seen.add(text)) {
+                        return "选项重复了";
+                    }
+                }
+            }
+            return null;
+        }
+    }
+
+    /** QT-16 多项填空：一题里有几个填空（props.rows），答案是“填空 → 文字”。 */
+    private static final class MultiBlank implements QuestionType {
+        @Override
+        public String id() {
+            return "multi_blank";
+        }
+
+        @Override
+        public Shape shape() {
+            return Shape.MAP;
+        }
+
+        @Override
+        public ExprType valueType(Map<String, Object> props) {
+            return ExprType.MAP;
+        }
+
+        @Override
+        public Map<String, ExprType> rows(Map<String, Object> props) {
+            Map<String, ExprType> rows = new LinkedHashMap<>();
+            options(props, "rows").forEach(row -> rows.put(String.valueOf(row.get("value")), ExprType.STRING));
+            return rows;
+        }
+
+        @Override
+        public List<String> checkProps(Map<String, Object> props) {
+            List<String> problems = new ArrayList<>();
+            checkOptions(props, "rows", "填空项", problems);
+            return problems;
+        }
+
+        @Override
+        public double answerSeconds(Map<String, Object> props, TimingModel timing) {
+            return options(props, "rows").size() * timing.otherSeconds();
+        }
+
+        @Override
+        public String checkAnswer(Object answer, Map<String, Object> props) {
+            if (!(answer instanceof Map<?, ?> cells)) {
+                return "答案格式不正确";
+            }
+            Set<String> rows = values(props, "rows");
+            for (Map.Entry<?, ?> cell : cells.entrySet()) {
+                if (!rows.contains(String.valueOf(cell.getKey()))) {
+                    return "填空项不存在";
+                }
+                if (cell.getValue() != null && !(cell.getValue() instanceof String)) {
+                    return "填空的内容要是文字";
+                }
+                if (cell.getValue() instanceof String text && text.length() > 500) {
+                    return "每个填空最多 500 字";
+                }
+            }
+            return null;
+        }
+    }
+
+    /**
+     * QT-18 排序：把选项按偏好排出先后，答案是选项值的列表，第一个是第 1 名。
+     * rankAll 为 true（缺省）时要排完全部选项；否则可以只排前几名，至少 minRanked 个。
+     */
+    private static final class Ranking implements QuestionType {
+        @Override
+        public String id() {
+            return "ranking";
+        }
+
+        @Override
+        public Shape shape() {
+            return Shape.LIST;
+        }
+
+        @Override
+        public ExprType valueType(Map<String, Object> props) {
+            return ExprType.listOf(ExprType.Kind.STRING);
+        }
+
+        static boolean rankAll(Map<String, Object> props) {
+            return !Boolean.FALSE.equals(props.get("rankAll"));
+        }
+
+        @Override
+        public List<String> checkProps(Map<String, Object> props) {
+            List<String> problems = new ArrayList<>();
+            checkOptions(props, "choices", "选项", problems);
+            if (options(props, "choices").size() == 1) {
+                problems.add("排序题至少要 2 个选项");
+            }
+            return problems;
+        }
+
+        @Override
+        public double answerSeconds(Map<String, Object> props, TimingModel timing) {
+            return timing.choiceSeconds(options(props, "choices").size()) * 2;
+        }
+
+        @Override
+        public String checkAnswer(Object answer, Map<String, Object> props) {
+            if (!(answer instanceof List<?> ranked)) {
+                return "答案格式不正确";
+            }
+            Set<String> valid = values(props, "choices");
+            Set<String> seen = new HashSet<>();
+            for (Object value : ranked) {
+                if (!(value instanceof String text) || !valid.contains(text)) {
+                    return "排序里有不存在的选项";
+                }
+                if (!seen.add(text)) {
+                    return "同一个选项排了两次";
+                }
+            }
+            if (rankAll(props) && seen.size() != valid.size()) {
+                return "请把全部 " + valid.size() + " 个选项排好顺序";
+            }
+            Integer min = integer(props, "minRanked");
+            if (min != null && seen.size() < min) {
+                return "至少排出前 " + min + " 名";
             }
             return null;
         }

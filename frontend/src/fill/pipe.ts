@@ -38,6 +38,18 @@ export function answerText(item: Item, value: Value | undefined, row?: string): 
     }
     case 'yes_no':
       return value === true ? String(item.props?.yesLabel ?? '是') : value === false ? String(item.props?.noLabel ?? '否') : UNANSWERED
+    case 'ranking':
+      return Array.isArray(value) && value.length ? value.map((entry) => labelOf(item, String(entry))).join(' > ') : UNANSWERED
+    case 'matrix_multiple': {
+      if (!row || typeof value !== 'object' || Array.isArray(value)) return UNANSWERED
+      const picks = (value as Record<string, Value>)[row]
+      return Array.isArray(picks) && picks.length ? picks.map((pick) => labelOf(item, String(pick), 'columns')).join('、') : UNANSWERED
+    }
+    case 'multi_blank': {
+      if (!row || typeof value !== 'object' || Array.isArray(value)) return UNANSWERED
+      const cell = (value as Record<string, Value>)[row]
+      return typeof cell === 'string' && cell.trim() ? cell : UNANSWERED
+    }
     case 'matrix_single': {
       if (!row || typeof value !== 'object' || Array.isArray(value)) return UNANSWERED
       const cell = (value as Record<string, Value>)[row]

@@ -39,11 +39,13 @@ export function valueKind(item: Item | undefined): ValueKind {
     case 'rating':
     case 'nps':
     case 'likert':
+    case 'slider':
       return 'number'
     case 'yes_no':
     case 'consent':
       return 'boolean'
     case 'multiple_choice':
+    case 'ranking':
       return 'list'
     default:
       return 'string'

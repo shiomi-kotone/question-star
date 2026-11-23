@@ -68,6 +68,9 @@ public final class SurveyStatistics {
         result.put("skipped", responses.size() - answers.size());
         switch (item.type()) {
             case "matrix_single" -> result.put("rows", matrixRows(item, answers));
+            case "matrix_multiple" -> result.put("rows", matrixMultipleRows(item, answers));
+            case "multi_blank" -> result.put("blanks", blanks(item, answers));
+            case "ranking" -> result.put("ranking", ranking(item, answers));
             case "multiple_choice" -> result.put("options", multipleOptions(item, answers));
             case "short_text", "multi_line_text", "date", "ai.interview" -> {
             }
@@ -177,6 +180,94 @@ public final class SurveyStatistics {
             rows.add(tree);
         }
         return rows;
+    }
+
+    /** QT-15 矩阵多选：每一行各列被选的次数，占比的分母是这一行答了的份数（一份可以选多列，占比之和可能超过 100%）。 */
+    private static List<Map<String, Object>> matrixMultipleRows(Item item, List<Object> answers) {
+        List<Category> columns = options(item.props().get("columns"));
+        List<Map<String, Object>> rows = new ArrayList<>();
+        for (Category row : options(item.props().get("rows"))) {
+            List<Object> picks = new ArrayList<>();
+            for (Object answer : answers) {
+                if (answer instanceof Map<?, ?> map && map.get(row.value()) instanceof Collection<?> list && !list.isEmpty()) {
+                    picks.add(list);
+                }
+            }
+            List<Map<String, Object>> counts = new ArrayList<>();
+            for (Category column : columns) {
+                long count = picks.stream().filter(pick -> selected(pick, column.value())).count();
+                counts.add(option(column, count, picks.size()));
+            }
+            Map<String, Object> tree = new LinkedHashMap<>();
+            tree.put("id", "summary:" + item.code() + "." + row.value());
+            tree.put("value", row.value());
+            tree.put("label", row.label());
+            tree.put("answered", picks.size());
+            tree.put("options", counts);
+            rows.add(tree);
+        }
+        return rows;
+    }
+
+    /** QT-16 多项填空：每一空填了的份数，内容到答卷页看。 */
+    private static List<Map<String, Object>> blanks(Item item, List<Object> answers) {
+        List<Map<String, Object>> blanks = new ArrayList<>();
+        for (Category blank : options(item.props().get("rows"))) {
+            long filled = answers.stream()
+                    .filter(answer -> answer instanceof Map<?, ?> map && map.get(blank.value()) instanceof String text && !text.isBlank()).count();
+            Map<String, Object> tree = new LinkedHashMap<>();
+            tree.put("value", blank.value());
+            tree.put("label", blank.label());
+            tree.put("filled", filled);
+            blanks.add(tree);
+        }
+        return blanks;
+    }
+
+    /**
+     * QT-18 排序：每个选项的平均名次（只算排了它的答卷，越小越靠前）、排第 1 的份数和各名次的份数。
+     * 按平均名次从前到后，没人排的放最后。
+     */
+    private static List<Map<String, Object>> ranking(Item item, List<Object> answers) {
+        List<Category> choices = options(item.props().get("choices"));
+        List<Map<String, Object>> entries = new ArrayList<>();
+        for (Category choice : choices) {
+            long[] positions = new long[choices.size()];
+            long ranked = 0;
+            double sum = 0;
+            for (Object answer : answers) {
+                if (!(answer instanceof List<?> list)) {
+                    continue;
+                }
+                int index = -1;
+                for (int i = 0; i < list.size(); i++) {
+                    if (choice.value().equals(String.valueOf(list.get(i)))) {
+                        index = i;
+                        break;
+                    }
+                }
+                if (index >= 0 && index < positions.length) {
+                    positions[index]++;
+                    ranked++;
+                    sum += index + 1;
+                }
+            }
+            Map<String, Object> tree = new LinkedHashMap<>();
+            tree.put("value", choice.value());
+            tree.put("label", choice.label());
+            tree.put("ranked", ranked);
+            tree.put("meanRank", ranked == 0 ? null : round(sum / ranked, 2));
+            tree.put("first", positions.length == 0 ? 0 : positions[0]);
+            tree.put("firstPercent", answers.isEmpty() || positions.length == 0 ? null : round(positions[0] * 100.0 / answers.size(), 1));
+            List<Long> counts = new ArrayList<>();
+            for (long count : positions) {
+                counts.add(count);
+            }
+            tree.put("positions", counts);
+            entries.add(tree);
+        }
+        entries.sort(java.util.Comparator.comparing((Map<String, Object> entry) -> entry.get("meanRank") == null ? Double.MAX_VALUE : (Double) entry.get("meanRank")));
+        return entries;
     }
 
     public static Optional<Double> scoreOf(Item item, Object cell) {

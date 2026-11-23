@@ -99,6 +99,20 @@ export interface SummaryResult {
   numeric?: NumericStat
   nps?: NpsStat
   rows?: MatrixRowStat[]
+  /** QT-16 多项填空：每一空填了的份数。 */
+  blanks?: Array<{ value: string; label: string; filled: number }>
+  /** QT-18 排序：按平均名次从前到后，positions[i] 是排第 i+1 名的份数。 */
+  ranking?: RankingStat[]
+}
+
+export interface RankingStat {
+  value: string
+  label: string
+  ranked: number
+  meanRank: number | null
+  first: number
+  firstPercent: number | null
+  positions: number[]
 }
 
 export interface AnalysisSummary {

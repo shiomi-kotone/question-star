@@ -75,15 +75,18 @@ public final class AnswerValidator {
                 || (answer instanceof Map<?, ?> map && map.isEmpty());
     }
 
+    /** 必答的矩阵题每一行都要答（矩阵多选每行至少选一项），必答的多项填空每一空都要填。 */
     private static String matrixCompleteness(Item item, Object answer, boolean required) {
-        if (!required || !"matrix_single".equals(item.type()) || !(answer instanceof Map<?, ?> cells)) {
+        boolean matrix = "matrix_single".equals(item.type()) || "matrix_multiple".equals(item.type());
+        boolean blanks = "multi_blank".equals(item.type());
+        if (!required || !(matrix || blanks) || !(answer instanceof Map<?, ?> cells)) {
             return null;
         }
         if (item.props().get("rows") instanceof List<?> rows) {
             for (Object row : rows) {
                 Object value = row instanceof Map<?, ?> map ? map.get("value") : null;
-                if (cells.get(String.valueOf(value)) == null) {
-                    return "每一行都必须回答";
+                if (isBlank(cells.get(String.valueOf(value))) || (cells.get(String.valueOf(value)) instanceof String text && text.isBlank())) {
+                    return blanks ? "每一个空都必须填写" : "每一行都必须回答";
                 }
             }
         }

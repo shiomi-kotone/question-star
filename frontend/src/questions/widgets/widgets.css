@@ -330,3 +330,105 @@ textarea.q-input {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* ---------- QT-17 滑块 ---------- */
+.q-slider__track {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.q-slider input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--primary);
+}
+
+.q-slider.is-empty input[type='range'] {
+  opacity: 0.45;
+}
+
+.q-slider__value {
+  min-width: 3ch;
+  text-align: right;
+  font-weight: 600;
+}
+
+.q-hint {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+}
+
+/* ---------- QT-16 多项填空 ---------- */
+.q-blanks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.q-blank {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-label);
+}
+
+/* ---------- QT-18 排序 ---------- */
+.q-ranking {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.q-ranking__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.q-ranking__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--primary);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+}
+
+.q-ranking__rank {
+  min-width: 1.5em;
+  color: var(--primary-strong);
+  font-weight: 600;
+}
+
+.q-ranking__label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.q-icon-button {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: inherit;
+  cursor: pointer;
+}
+
+.q-icon-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.q-ranking__pick {
+  cursor: pointer;
+}
+

@@ -19,6 +19,10 @@ const ALL_TYPES = [
   'nps',
   'likert',
   'matrix_single',
+  'matrix_multiple',
+  'slider',
+  'ranking',
+  'multi_blank',
   'consent',
   'note',
   'ai.interview',
@@ -51,9 +55,9 @@ describe('注册表', () => {
 
   it('分组和顺序与编辑器原型一致', () => {
     expect(questionGroups.map((group) => [group.name, group.items.map((item) => item.label)])).toEqual([
-      ['选择', ['单选', '多选', '下拉', '是否']],
-      ['填写', ['单行文本', '多行文本', '数字', '日期']],
-      ['量表', ['星级', 'NPS', '李克特', '矩阵']],
+      ['选择', ['单选', '多选', '下拉', '是否', '排序']],
+      ['填写', ['单行文本', '多行文本', '数字', '日期', '多项填空']],
+      ['量表', ['星级', 'NPS', '李克特', '矩阵', '矩阵多选', '滑块']],
       ['研究与 AI', ['知情同意', '说明文字', 'AI 访谈']],
     ])
   })

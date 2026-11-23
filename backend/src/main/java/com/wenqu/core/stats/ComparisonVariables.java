@@ -41,7 +41,7 @@ public final class ComparisonVariables {
     public static final String SCALE = "scale";
 
     private static final Set<String> GROUP_TYPES = Set.of("single_choice", "dropdown", "yes_no");
-    private static final Set<String> NUMERIC_TYPES = Set.of("likert", "rating", "nps", "number");
+    private static final Set<String> NUMERIC_TYPES = Set.of("likert", "rating", "nps", "number", "slider");
     private static final Set<String> SCORED_TYPES = Set.of("single_choice", "dropdown");
     private static final String SCALE_PREFIX = "scale:";
 

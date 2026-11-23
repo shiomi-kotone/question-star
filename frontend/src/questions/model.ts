@@ -152,3 +152,66 @@ export function hasAllRows(value: unknown, item: Item): boolean {
   const rows = optionsOf(item, 'rows')
   return rows.length > 0 && rows.every((row) => matrixCell(value, row.value) !== undefined)
 }
+
+// ---------- QT-15 矩阵多选、QT-16 多项填空、QT-18 排序 ----------
+
+/** 矩阵多选一行选中的列，按 props.columns 的顺序。 */
+export function matrixPicks(answer: unknown, row: string): string[] {
+  if (!answer || typeof answer !== 'object' || Array.isArray(answer)) return []
+  const cell = (answer as Record<string, unknown>)[row]
+  return Array.isArray(cell) ? cell.filter((value): value is string => typeof value === 'string') : []
+}
+
+/** 切换矩阵多选一格，输出按行、列的定义顺序，空行不写。 */
+export function toggleMatrixPick(item: Item, answer: unknown, row: string, column: string): Record<string, string[]> {
+  const columns = optionsOf(item, 'columns').map((option) => option.value)
+  const next: Record<string, string[]> = {}
+  for (const { value } of optionsOf(item, 'rows')) {
+    let picks = matrixPicks(answer, value)
+    if (value === row) picks = picks.includes(column) ? picks.filter((entry) => entry !== column) : [...picks, column]
+    const ordered = columns.filter((entry) => picks.includes(entry))
+    if (ordered.length) next[value] = ordered
+  }
+  return next
+}
+
+export function hasAllRowPicks(value: unknown, item: Item): boolean {
+  const rows = optionsOf(item, 'rows')
+  return rows.length > 0 && rows.every((row) => matrixPicks(value, row.value).length > 0)
+}
+
+export function blankText(answer: unknown, row: string): string {
+  if (!answer || typeof answer !== 'object' || Array.isArray(answer)) return ''
+  const cell = (answer as Record<string, unknown>)[row]
+  return typeof cell === 'string' ? cell : ''
+}
+
+/** 写入一个空，空字符串的空不写进答案。 */
+export function setBlank(item: Item, answer: unknown, row: string, text: string): Record<string, string> {
+  const next: Record<string, string> = {}
+  for (const { value } of optionsOf(item, 'rows')) {
+    const cell = value === row ? text : blankText(answer, value)
+    if (cell !== '') next[value] = cell
+  }
+  return next
+}
+
+export function hasAllBlanks(value: unknown, item: Item): boolean {
+  const rows = optionsOf(item, 'rows')
+  return rows.length > 0 && rows.every((row) => blankText(value, row.value).trim() !== '')
+}
+
+/** 排序答案：选项值的列表，第一个是第 1 名，去掉不存在和重复的。 */
+export function rankedValues(answer: unknown, item: Item): string[] {
+  if (!Array.isArray(answer)) return []
+  const valid = new Set(optionsOf(item).map((choice) => choice.value))
+  const seen = new Set<string>()
+  return answer.filter((value): value is string => typeof value === 'string' && valid.has(value) && !seen.has(value) && Boolean(seen.add(value)))
+}
+
+/** 排序题算答完：要求排完全部时全部排了，否则至少排了 minRanked（缺省 1）个。 */
+export function isRankingDone(value: unknown, item: Item): boolean {
+  const ranked = rankedValues(value, item)
+  if (item.props?.rankAll !== false) return ranked.length > 0 && ranked.length === optionsOf(item).length
+  return ranked.length >= Math.max(1, numberProp(item, 'minRanked') ?? 1)
+}

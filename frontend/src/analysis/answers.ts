@@ -2,7 +2,7 @@ import { blocksInFlowOrder } from '@/editor/operations'
 import type { Value } from '@/engine/types'
 import type { FlowNode, Item, SurveyDefinition } from '@/protocol/survey'
 import { parseInterview } from '@/fill/interview'
-import { levelCount, matrixCell, numberProp, optionsOf, optionText, optionValue, stringProp } from '@/questions/model'
+import { blankText, levelCount, matrixCell, matrixPicks, numberProp, optionsOf, optionText, optionValue, stringProp } from '@/questions/model'
 
 /** 把存下来的答案还原成人能读的内容（RSP-02）。 */
 
@@ -73,6 +73,27 @@ export function formatAnswer(item: Item, value: Value | undefined): AnswerView {
         turns: parsed.turns.map((turn) => ({ question: turn.question, answer: turn.answer.trim() === '' ? null : turn.answer, model: turn.model })),
       }
     }
+    case 'slider':
+      return text(rawText(value))
+    case 'ranking': {
+      const labels = Array.isArray(value) ? value.map((entry, index) => `${index + 1}. ${choiceText(item, entry)}`) : []
+      return text(labels.length ? labels.join('  ') : rawText(value))
+    }
+    case 'matrix_multiple': {
+      const columns = optionsOf(item, 'columns')
+      return {
+        kind: 'rows',
+        rows: optionsOf(item, 'rows').map((row) => {
+          const picks = matrixPicks(value, row.value)
+          return { label: row.label, value: picks.length ? picks.map((pick) => columns.find((column) => column.value === pick)?.label ?? pick).join('、') : '未作答' }
+        }),
+      }
+    }
+    case 'multi_blank':
+      return {
+        kind: 'rows',
+        rows: optionsOf(item, 'rows').map((row) => ({ label: row.label, value: blankText(value, row.value) || '未填写' })),
+      }
     case 'matrix_single': {
       const columns = optionsOf(item, 'columns')
       return {

@@ -7,13 +7,16 @@ import NumberField from './NumberField.vue'
 import { appendOption, hasScores, nextNumericValue, nextRowValue, withScores } from './options'
 import './settings.css'
 
-/** QT-12 矩阵的行、列和列分值。 */
+/** QT-12 矩阵的行、列和列分值；QT-15 矩阵多选没有列分值；QT-16 多项填空只有“行”，每一行是一个空。 */
 const props = defineProps<{ item: Item }>()
 const emit = defineEmits<{ 'update:props': [props: Record<string, unknown>] }>()
 
 const rows = computed(() => optionsOf(props.item, 'rows'))
 const columns = computed(() => optionsOf(props.item, 'columns'))
 const scoring = computed(() => hasScores(columns.value))
+const isBlanks = computed(() => props.item.type === 'multi_blank')
+const hasScoring = computed(() => props.item.type === 'matrix_single')
+const rowName = computed(() => (isBlanks.value ? '空' : '行'))
 
 function update(key: 'rows' | 'columns', next: Choice[]) {
   emit('update:props', mergeProps(props.item, { [key]: next }))
@@ -28,7 +31,7 @@ function remove(key: 'rows' | 'columns', list: Choice[], index: number) {
 }
 
 function addRow() {
-  update('rows', appendOption(rows.value, nextRowValue(rows.value), `第 ${rows.value.length + 1} 行`))
+  update('rows', appendOption(rows.value, nextRowValue(rows.value), `第 ${rows.value.length + 1} ${rowName.value}`))
 }
 
 function addColumn() {
@@ -43,19 +46,19 @@ function onScoring(event: Event) {
 
 <template>
   <div class="qs-panel">
-    <h4 class="qs-title">行</h4>
+    <h4 class="qs-title">{{ isBlanks ? '填空项' : '行' }}</h4>
     <ul class="qs-list">
       <li v-for="(row, index) in rows" :key="row.value" class="qs-row">
         <TextBox
           class="qs-input"
           :model-value="row.label"
-          :aria-label="`第 ${index + 1} 行的文案`"
+          :aria-label="`第 ${index + 1} ${rowName}的文案`"
           @update:model-value="patch('rows', rows, index, { label: $event })"
         />
         <button
           type="button"
           class="qs-icon"
-          :aria-label="`删除第 ${index + 1} 行`"
+          :aria-label="`删除第 ${index + 1} ${rowName}`"
           :disabled="rows.length === 1"
           @click="remove('rows', rows, index)"
         >
@@ -64,9 +67,10 @@ function onScoring(event: Event) {
       </li>
     </ul>
     <div class="qs-actions">
-      <button type="button" class="qs-button qs-button--dashed" @click="addRow">添加行</button>
+      <button type="button" class="qs-button qs-button--dashed" @click="addRow">添加{{ rowName }}</button>
     </div>
 
+    <template v-if="!isBlanks">
     <h4 class="qs-title">列</h4>
     <ul class="qs-list">
       <li v-for="(column, index) in columns" :key="column.value" class="qs-row">
@@ -77,7 +81,7 @@ function onScoring(event: Event) {
           @update:model-value="patch('columns', columns, index, { label: $event })"
         />
         <NumberField
-          v-if="scoring"
+          v-if="scoring && hasScoring"
           inline
           required
           label="分值"
@@ -98,9 +102,10 @@ function onScoring(event: Event) {
     <div class="qs-actions">
       <button type="button" class="qs-button qs-button--dashed" @click="addColumn">添加列</button>
     </div>
-    <label class="qs-check">
+    <label v-if="hasScoring" class="qs-check">
       <input type="checkbox" :checked="scoring" @change="onScoring" />
       列分值
     </label>
+    </template>
   </div>
 </template>

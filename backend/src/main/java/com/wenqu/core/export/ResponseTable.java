@@ -216,6 +216,44 @@ public final class ResponseTable {
                     }));
                 }
             }
+            case "matrix_multiple" -> {
+                // QT-15：每一行一列，选中的列用分隔符连起来，同多选题
+                Map<String, String> columns = options(item.props().get("columns"));
+                for (Map.Entry<String, String> row : options(item.props().get("rows")).entrySet()) {
+                    String rowValue = row.getKey();
+                    specs.add(new Spec(new Column(code + "." + rowValue, item.title() + " - " + row.getValue(), describe(columns)), (response, labels) -> {
+                        if (!(response.answers().get(code) instanceof Map<?, ?> cells) || !(cells.get(rowValue) instanceof Collection<?> picked) || picked.isEmpty()) {
+                            return null;
+                        }
+                        List<String> parts = new ArrayList<>();
+                        for (Object value : picked) {
+                            parts.add(labels ? columns.getOrDefault(String.valueOf(value), String.valueOf(value)) : String.valueOf(value));
+                        }
+                        return String.join(SEPARATOR, parts);
+                    }));
+                }
+            }
+            case "multi_blank" -> {
+                // QT-16：每一空一列
+                for (Map.Entry<String, String> blank : options(item.props().get("rows")).entrySet()) {
+                    String blankValue = blank.getKey();
+                    specs.add(new Spec(new Column(code + "." + blankValue, item.title() + " - " + blank.getValue(), ""), (response, labels) ->
+                            response.answers().get(code) instanceof Map<?, ?> cells && cells.get(blankValue) instanceof String text && !text.isBlank() ? text : null));
+                }
+            }
+            case "ranking" -> {
+                // QT-18：每个选项一列，值是它的名次（1 是第一名），没排的为空
+                for (Map.Entry<String, String> choice : options(item.props().get("choices")).entrySet()) {
+                    String choiceValue = choice.getKey();
+                    specs.add(new Spec(new Column(code + "." + choiceValue, item.title() + " - " + choice.getValue() + "（名次）", "1 是第一名"), (response, labels) -> {
+                        if (!(response.answers().get(code) instanceof List<?> ranked)) {
+                            return null;
+                        }
+                        int index = ranked.stream().map(String::valueOf).toList().indexOf(choiceValue);
+                        return index < 0 ? null : index + 1;
+                    }));
+                }
+            }
             case "multiple_choice" -> {
                 Map<String, String> choices = options(item.props().get("choices"));
                 specs.add(new Spec(new Column(code, item.title(), describe(choices)), (response, labels) -> {
