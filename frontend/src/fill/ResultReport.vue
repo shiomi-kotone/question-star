@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RadarChart from './RadarChart.vue'
 import type { AssessmentResult, ResultScaleScore, ResultScore } from '@/api/fill'
 import { formatScore, position, rangeText, scaleRelation, workParts } from './result'
 
@@ -50,6 +51,7 @@ function scaleBar(score: ResultScaleScore) {
 
     <article v-for="scale in result.scales" :key="scale.scaleId" class="scale">
       <h3 class="scale-name">{{ scale.name }}<span v-if="scale.abbreviation" class="abbr mono">{{ scale.abbreviation }}</span></h3>
+      <RadarChart :scores="scale.scores" :name="scale.name" />
       <div v-for="score in scale.scores" :key="score.id" class="score">
         <div class="head">
           <h4>{{ score.label }}</h4>
