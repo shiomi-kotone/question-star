@@ -10,6 +10,7 @@ import java.util.Map;
  * 两边都跑 protocol/conformance/ 里的用例，改动语义时要一起改。
  *
  * <p>值只有 null、Boolean、Double、String、List、Map 六种。
+ * <p>对应功能：LOG-01 表达式语言。
  */
 public final class Evaluator {
 

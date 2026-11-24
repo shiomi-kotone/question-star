@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.List;
 import java.util.Map;
 
-/** 量表定义，结构与 protocol/scale.schema.json 一一对应。 */
+/** 量表定义，结构与 protocol/scale.schema.json 一一对应。（对应功能：SCL-01 量表格式、SCL-09 场景模板） */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record ScaleDefinition(
         String schemaVersion,

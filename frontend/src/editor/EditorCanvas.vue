@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 对应功能：EDT-08 分页和题组
 import { computed, ref } from 'vue'
 import { findQuestionType } from '@/questions/registry'
 import { useEditorStore } from '@/stores/editor'

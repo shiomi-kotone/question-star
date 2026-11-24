@@ -1,3 +1,4 @@
+// 对应功能：LOG-01 表达式语言
 // 语法树解释器，和后端 com.wenqu.core.expr.Evaluator 逐函数对应（CHK-09）。
 // 规格见 docs/问卷协议.md 第五节，两边都跑 protocol/conformance/ 的用例，改动语义时要一起改。
 import type { Expr, Scope, Value, ValueMap, VarExpr } from './types'

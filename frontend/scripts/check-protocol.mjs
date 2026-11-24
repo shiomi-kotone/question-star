@@ -1,3 +1,4 @@
+// 对应功能：EXT-01 问卷协议、SCL-01 量表格式、SCL-02 量表校验
 // 用 JSON Schema 校验 protocol/samples、data/scales/public 和本机的 data/scales/restricted（不进仓库，有就查）里的数据。
 import { readdirSync, readFileSync, existsSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'

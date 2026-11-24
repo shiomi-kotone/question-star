@@ -30,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * 这组接口不需要登录，只用于填写端。回执码一律放在请求体里，不进 URL，避免留在访问日志和浏览器历史里。
  * 访问密码通过后的通行令牌（DST-07）放在请求头 X-Pass-Token 里，同样不进 URL。
+ * <p>对应功能：ACC-03 匿名填写。
  */
 @RestController
 @RequestMapping("/api/v1/public")

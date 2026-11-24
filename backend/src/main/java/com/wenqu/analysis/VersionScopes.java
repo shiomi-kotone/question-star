@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
  *   <li>没指定：以当前发布版本为准，加上和它之间没有破坏性改动的旧版本（{@link VersionMerge}）。
  *       统计按当前版本的定义做，旧答卷在新加的题上为空。</li>
  * </ul>
+ * <p>对应功能：RSP-08 跨版本合并。
  */
 @Service
 public class VersionScopes {

@@ -1,3 +1,4 @@
+// 对应功能：LOG-06 选项随机、LOG-09 选项级显示、LOG-12 动态必填和禁用、LOG-14 题目和题组随机
 import { computed, ref, shallowRef, type ComputedRef, type Ref } from 'vue'
 import { evaluate, isTrue } from '@/engine/evaluate'
 import type { Compiled, Value } from '@/engine/types'

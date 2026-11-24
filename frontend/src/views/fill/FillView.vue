@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 对应功能：FIL-01 手机优先、DST-09 URL 参数
 import { computed, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {

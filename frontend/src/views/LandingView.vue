@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 对应功能：ACC-09 产品首页
 import { computed, onMounted, ref } from 'vue'
 import type { ApiError } from '@/api/http'
 import { fetchHealth, type Health } from '@/api/system'

@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
-/** 合并统计的版本范围（MGT-10）：逐个和目标版本直接对比，没有破坏性改动的才合并。 */
+/** 合并统计的版本范围（MGT-10）：逐个和目标版本直接对比，没有破坏性改动的才合并。（覆盖功能：RSP-08 跨版本合并、CHK-14 变更影响分析） */
 class VersionMergeTest {
 
     private static Map<String, Object> survey(String title, List<Map<String, Object>> choices) {

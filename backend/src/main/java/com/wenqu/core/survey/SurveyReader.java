@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
-/** 把已经通过 JSON Schema 校验的通用结构转成记录类型。core 包不依赖 JSON 库，解析由外层完成。 */
+/** 把已经通过 JSON Schema 校验的通用结构转成记录类型。core 包不依赖 JSON 库，解析由外层完成。（对应功能：EXT-01 问卷协议） */
 public final class SurveyReader {
 
     private static final int DEFAULT_ECHO_THRESHOLD = 30;

@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
-/** 递归下降解析器，每个方法对应 docs/问卷协议.md 里的一条语法规则。 */
+/** 递归下降解析器，每个方法对应 docs/问卷协议.md 里的一条语法规则。（对应功能：LOG-01 表达式语言） */
 public final class ExprParser {
 
     private static final Set<String> COMPARE = Set.of("=", "!=", ">", ">=", "<", "<=");

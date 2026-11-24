@@ -32,6 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
  * 登录和角色（ACC-01、ACC-02、ACC-04）。需要真实 MySQL。这里自己建一个不带默认会话 Cookie 的 MockMvc，
  * 每个用例前把本机用户（id 1）恢复成“未初始化”，再初始化成管理员；测试建的账号都以 it_ 开头，用例后删掉。
  * 测试用的密码是随手编的，只在测试库里用。
+ * <p>覆盖功能：NFR-03 数据安全。
  */
 @SpringBootTest
 @EnabledIfEnvironmentVariable(named = "WENQU_IT", matches = "1")

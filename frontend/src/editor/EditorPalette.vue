@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 对应功能：EDT-02 添加题目、EDT-03 题目大纲
 import { computed, ref } from 'vue'
 import ScalePicker from '@/library/ScalePicker.vue'
 import ImportDrawer from './ImportDrawer.vue'

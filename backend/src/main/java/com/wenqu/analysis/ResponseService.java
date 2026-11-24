@@ -20,7 +20,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** 答卷管理：RSP-01、02、03、05。 */
+/** 答卷管理：RSP-01、02、03、05。（对应功能：RSP-04 答卷状态） */
 @Service
 public class ResponseService {
 

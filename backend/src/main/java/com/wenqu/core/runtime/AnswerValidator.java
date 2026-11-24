@@ -12,7 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** 服务端重放校验（FIL-07）：必填、题型约束和跨题校验都按发布快照再做一遍，前端的校验只用于提示。 */
+/** 服务端重放校验（FIL-07）：必填、题型约束和跨题校验都按发布快照再做一遍，前端的校验只用于提示。（对应功能：LOG-12 动态必填和禁用、LOG-13 跨题校验） */
 public final class AnswerValidator {
 
     public record Problem(String itemId, String message) {

@@ -60,6 +60,7 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>投放规则（DST）：打开链接和开始新的作答检查全部规则（时间、暂停、上限、密码、按设备限制）；
  * 续答已有会话不再检查；提交时只检查这个投放没有暂停、关闭、截止（问卷整体暂停时已经开始的会话仍能提交，是原有行为）。
  * 回收上限不在提交时检查：开始作答时已经检查过，已经在填的人不能白填，所以最终回收数可能略超上限。
+ * <p>对应功能：DST-09 URL 参数、QT-24 隐藏字段、ACC-05 填写者身份认证。
  */
 @Service
 public class FillService {

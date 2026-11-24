@@ -26,6 +26,7 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * 跑 protocol/conformance 的共享用例（CHK-09），前端的 conformance.spec.ts 跑同一批。
  * 前端没有解析器，语法树和编译产物由这里写到 generated/ 供前端读取。
+ * <p>覆盖功能：NFR-02 一致性、LOG-01 表达式语言、LOG-03 显示逻辑、LOG-04 跳转逻辑、LOG-05 条件结束、LOG-07 计算变量、LOG-12 动态必填和禁用。
  */
 class ConformanceTest {
 

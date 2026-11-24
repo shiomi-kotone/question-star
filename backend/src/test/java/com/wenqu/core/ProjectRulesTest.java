@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** 用测试守住两条项目规则，避免只写在文档里。 */
+/** 用测试守住两条项目规则，避免只写在文档里。（覆盖功能：NFR-04 可测试） */
 class ProjectRulesTest {
 
     @Test

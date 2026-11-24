@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 对应功能：EDT-09 多端预览
 import { computed, onMounted, provide, ref, shallowRef } from 'vue'
 import { useRoute } from 'vue-router'
 import StatusBlock from '@/analysis/StatusBlock.vue'

@@ -1,3 +1,4 @@
+// 对应功能：EDT-16 编辑冲突提示
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
 import type { ApiError } from '@/api/http'

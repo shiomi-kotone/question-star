@@ -25,6 +25,7 @@ import java.util.regex.Pattern;
  *
  * <p>按 id 对应题目、题组、结束页、流程节点，按名字对应计算变量和隐藏字段，按 value 对应选项和矩阵的行列。
  * 直接读问卷定义的通用结构，不依赖编译结果，所以草稿有错误时也能比较。
+ * <p>对应功能：CHK-14 变更影响分析。
  */
 public final class VersionDiff {
 

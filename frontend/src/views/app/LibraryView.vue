@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 对应功能：SCL-09 场景模板
 import { computed, onMounted, ref, shallowRef } from 'vue'
 import StatusBlock from '@/analysis/StatusBlock.vue'
 import type { ApiError } from '@/api/http'

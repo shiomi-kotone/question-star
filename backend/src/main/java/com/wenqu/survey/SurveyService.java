@@ -39,7 +39,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
 
-/** 问卷管理：MGT-01、02、04、05、06、07、08、09，CHK-01、CHK-08。 */
+/** 问卷管理：MGT-01、02、04、05、06、07、08、09，CHK-01、CHK-08。（对应功能：MGT-03 问卷类型、EDT-16 编辑冲突提示） */
 @Service
 public class SurveyService {
 

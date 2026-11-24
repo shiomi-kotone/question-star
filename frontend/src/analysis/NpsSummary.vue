@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 对应功能：ANA-10 NPS 分析
 import { computed } from 'vue'
 import type { NpsStat } from '@/api/analysis'
 import { npsShares } from './charts'

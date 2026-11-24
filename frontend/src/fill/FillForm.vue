@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 对应功能：FIL-03 分页导航、FIL-04 校验定位
 import { itemsByCode, pipeItem } from './pipe'
 import { computed, nextTick, ref, watch } from 'vue'
 import RippleMark from '@/components/ui/RippleMark.vue'

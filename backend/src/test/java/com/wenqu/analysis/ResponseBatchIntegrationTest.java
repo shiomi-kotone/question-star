@@ -22,7 +22,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.json.JsonMapper;
 
-/** 答卷批量操作（RSP-06）和健康检查（OPS-06）。需要真实 MySQL。 */
+/** 答卷批量操作（RSP-06）和健康检查（OPS-06）。需要真实 MySQL。（覆盖功能：RSP-04 答卷状态） */
 @SpringBootTest
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named = "WENQU_IT", matches = "1")

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 对应功能：RSP-04 答卷状态
 import { computed, onMounted, ref, shallowRef } from 'vue'
 import { useRoute } from 'vue-router'
 import ExportDialog from '@/analysis/ExportDialog.vue'

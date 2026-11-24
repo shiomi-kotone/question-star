@@ -35,6 +35,7 @@ import org.springframework.web.multipart.MultipartFile;
  *
  * <p>不做服务器发信：催答由作者复制个人链接，或在自己的邮件程序里打开，这里只记“提醒过几次、上次什么时候”。
  * 匿名问卷的名单只记“填完没有”，规则在 {@link InviteProgress}。
+ * <p>对应功能：ACC-05 填写者身份认证。
  */
 @Service
 public class RosterService {

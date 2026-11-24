@@ -26,7 +26,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.json.JsonMapper;
 
-/** 场景包（PKG-01）的接口和事件总线（EXT-05）记下的问卷动态。需要真实 MySQL，请求默认带本机用户的测试会话。 */
+/** 场景包（PKG-01）的接口和事件总线（EXT-05）记下的问卷动态。需要真实 MySQL，请求默认带本机用户的测试会话。（覆盖功能：MGT-03 问卷类型） */
 @SpringBootTest
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named = "WENQU_IT", matches = "1")

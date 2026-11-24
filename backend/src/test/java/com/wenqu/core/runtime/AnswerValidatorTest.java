@@ -29,7 +29,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-/** FIL-07：问卷走真实的编译器和解释器，只有答案是手写的。 */
+/** FIL-07：问卷走真实的编译器和解释器，只有答案是手写的。（覆盖功能：LOG-12 动态必填和禁用、LOG-13 跨题校验） */
 class AnswerValidatorTest {
 
     private static final AnswerValidator VALIDATOR = new AnswerValidator(QuestionTypes.builtIn());

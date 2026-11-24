@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 对应功能：EDT-01 三栏布局
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { ApiError } from '@/api/http'

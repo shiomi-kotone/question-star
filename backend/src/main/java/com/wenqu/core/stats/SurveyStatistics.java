@@ -19,6 +19,7 @@ import org.apache.commons.math3.stat.inference.ChiSquareTest;
 /**
  * 统计层（ANA-02、ANA-04、ANA-07）：确定的计算，每个结果都有稳定编号，解读层引用这些编号。
  * responses 的每一项是一份答卷的“变量名 → 答案”，包含题目答案、计算变量和隐藏字段。
+ * <p>对应功能：ANA-10 NPS 分析。
  */
 public final class SurveyStatistics {
 

@@ -38,6 +38,7 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * 问卷从创建、发布、填写到分析的端到端测试，需要真实 MySQL，用法同 ScaleApiIntegrationTest。
  * 每个测试创建自己的问卷，不依赖表里已有的数据。统计的期望值都是手算的，算式写在注释里。
+ * <p>覆盖功能：NFR-04 可测试、ACC-03 匿名填写、EDT-16 编辑冲突提示。
  */
 @SpringBootTest
 @AutoConfigureMockMvc

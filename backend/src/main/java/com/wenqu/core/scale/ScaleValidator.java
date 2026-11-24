@@ -12,7 +12,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/** 检查 JSON Schema 管不到的跨字段规则，以及授权和录入约束。 */
+/** 检查 JSON Schema 管不到的跨字段规则，以及授权和录入约束。（对应功能：SCL-02 量表校验） */
 public final class ScaleValidator {
 
     public List<Issue> validate(ScaleDefinition scale) {

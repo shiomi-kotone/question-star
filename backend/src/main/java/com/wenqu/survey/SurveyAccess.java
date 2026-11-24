@@ -8,7 +8,7 @@ import com.wenqu.survey.SurveyMappers.SurveyMapper;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
-/** 管理接口的权限入口：别人的问卷和回收站里的问卷都按不存在处理。 */
+/** 管理接口的权限入口：别人的问卷和回收站里的问卷都按不存在处理。（对应功能：NFR-03 数据安全） */
 @Component
 public class SurveyAccess {
 

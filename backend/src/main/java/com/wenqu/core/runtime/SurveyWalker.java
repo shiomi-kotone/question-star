@@ -19,6 +19,7 @@ import java.util.Map;
  * <p>随机分组（LOG-15）走到时才分配：填写端、提交和发布前空跑用 {@code stopAtUnassigned}，
  * 走到还没有分配结果的 assign 随机分组就停下，pending 是它的节点编号，由服务端分配后再走。
  * 不停下时（作者预览、一致性用例）没有分配结果的随机分组按第一组走，这是协议原有的规则。
+ * <p>对应功能：LOG-03 显示逻辑、LOG-04 跳转逻辑、LOG-05 条件结束、LOG-07 计算变量、LOG-08 题组逻辑、LOG-12 动态必填和禁用、LOG-14 题目和题组随机、QT-23 计算字段。
  */
 public final class SurveyWalker {
 

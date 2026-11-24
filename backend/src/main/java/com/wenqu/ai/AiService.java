@@ -39,6 +39,7 @@ import tools.jackson.core.JacksonException;
 /**
  * AI 功能都在这里，模型只给建议，用户确认后才生效。
  * 关闭 AI 时这些接口返回 AI_DISABLED，问卷的设计、发布、回收和分析都不经过这个类（NFR-09）。
+ * <p>对应功能：AI-02 AI 总开关、AI-09 问卷质检。
  */
 @Service
 public class AiService {

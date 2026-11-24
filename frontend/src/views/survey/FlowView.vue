@@ -1,4 +1,5 @@
 <script setup lang="ts">
+// 对应功能：LOG-16 流程图视图
 import { Handle, Position, VueFlow, type Edge, type Node, type VueFlowStore } from '@vue-flow/core'
 import '@vue-flow/core/dist/style.css'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'

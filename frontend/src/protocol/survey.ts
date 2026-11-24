@@ -1,3 +1,4 @@
+// 对应功能：EXT-01 问卷协议
 /** 问卷协议的 TypeScript 形式，字段含义见 protocol/survey.schema.json。 */
 
 export interface Choice {

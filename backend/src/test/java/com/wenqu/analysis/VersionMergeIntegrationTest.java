@@ -24,7 +24,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import tools.jackson.databind.json.JsonMapper;
 
-/** 分析和导出合并可比的版本（MGT-10）：兼容的改动合并，破坏性改动之后分开。需要真实 MySQL。 */
+/** 分析和导出合并可比的版本（MGT-10）：兼容的改动合并，破坏性改动之后分开。需要真实 MySQL。（覆盖功能：RSP-08 跨版本合并） */
 @SpringBootTest
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named = "WENQU_IT", matches = "1")

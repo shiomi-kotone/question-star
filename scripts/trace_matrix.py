@@ -10,9 +10,10 @@
 - 用例：docs/领域模型.md 的“用例和功能编号”表；只写模块前缀表示整个模块。
 - 页面：docs/页面清单.md 的页面行里提到的编号。
 - 接口：docs/接口约定.md 里以 HTTP 方法开头的行提到的编号。
-- 代码：backend/src/main 和 frontend/src（不含 .spec.ts）里写明了编号的文件。
-- 测试：backend/src/test 和 frontend/src 的 .spec.ts 里写明了编号的文件。
-编号的简写会展开：“ANA-06、08” 是 ANA-06 和 ANA-08，“AI-11～13” 是 AI-11 到 AI-13。
+- 代码：backend/src/main、frontend/src（不含 .spec.ts）、frontend/scripts 和 scripts（不含 test_*.py）里写明了编号的文件。
+  脚本也算代码：追溯矩阵、量表录入、协议校验都是脚本实现的。
+- 测试：backend/src/test、frontend/src 的 .spec.ts 和 scripts 里的 test_*.py 写明了编号的文件。
+编号的简写会展开：“ABC-06、08” 是 ABC-06 和 ABC-08，“ABC-11～13” 是 ABC-11 到 ABC-13（这里用不存在的前缀举例，免得本文件被算成这些功能的代码）。
 矩阵只统计写明了编号的地方，没写编号的实现不会被算进去，所以它同时是一份“哪里该补编号”的清单。
 """
 
@@ -95,11 +96,19 @@ def scan(roots, keep):
     return files
 
 
+CODE_ROOTS = ['backend/src/main', 'frontend/src', 'frontend/scripts', 'scripts']
+TEST_ROOTS = ['backend/src/test', 'frontend/src', 'scripts']
+
+
 def is_code(path):
-    return path.endswith(('.java', '.ts', '.vue', '.sql')) and not path.endswith('.spec.ts') and f'{os.sep}test{os.sep}' not in path
+    if os.path.basename(path).startswith('test_') or f'{os.sep}node_modules{os.sep}' in path:
+        return False
+    return path.endswith(('.java', '.ts', '.vue', '.sql', '.py', '.mjs')) and not path.endswith('.spec.ts') and f'{os.sep}test{os.sep}' not in path
 
 
 def is_test(path):
+    if os.path.basename(path).startswith('test_') and path.endswith('.py'):
+        return True
     return path.endswith('.spec.ts') or (path.endswith('.java') and f'{os.sep}test{os.sep}' in path)
 
 
@@ -131,10 +140,10 @@ def build():
     for api, line in doc_rows('接口约定.md', r'^\| ((?:GET|POST|PUT|PATCH|DELETE)[^|]*) \| `([^`]+)`', lambda m: f'{m.group(1).strip()} {m.group(2)}'):
         for feature in expand(line, prefixes):
             apis.setdefault(feature, []).append(api)
-    for path, text in scan(['backend/src/main', 'frontend/src'], lambda p: is_code(p)):
+    for path, text in scan(CODE_ROOTS, lambda p: is_code(p)):
         for feature in set(expand(text, prefixes)):
             (code if feature in known else unknown).setdefault(feature, []).append(path)
-    for path, text in scan(['backend/src/test', 'frontend/src'], lambda p: is_test(p)):
+    for path, text in scan(TEST_ROOTS, lambda p: is_test(p)):
         for feature in set(expand(text, prefixes)):
             (tests if feature in known else unknown).setdefault(feature, []).append(path)
 
