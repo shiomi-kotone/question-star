@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { SummaryResult } from '@/api/analysis'
-import BarList from './BarList.vue'
 import MatrixTable from './MatrixTable.vue'
 import NpsSummary from './NpsSummary.vue'
 import NumericStats from './NumericStats.vue'
@@ -28,9 +27,15 @@ const hasOptions = computed(() => (props.result.options?.length ?? 0) > 0)
   </template>
   <template v-else-if="result.numeric">
     <NumericStats :numeric="result.numeric" :show-range="!hasOptions" />
-    <BarList v-if="hasOptions" :options="result.options ?? []" />
+    <!-- 打分、量表这类有先后顺序的选项可以切到折线图看分布形状；占比之和是 100%，也能看饼图 -->
+    <OptionChart v-if="hasOptions" :options="result.options ?? []" :allow-pie="true" :allow-line="true" />
   </template>
-  <OptionChart v-else-if="hasOptions" :options="result.options ?? []" :allow-pie="result.type !== 'multiple_choice'" />
+  <OptionChart
+    v-else-if="hasOptions"
+    :options="result.options ?? []"
+    :allow-pie="result.type !== 'multiple_choice'"
+    :note="result.type === 'multiple_choice' ? '多选题一人可选多项，占比之和可能超过 100%，所以不用饼图。选项之间没有先后顺序，也不用折线图。' : ''"
+  />
   <p v-else class="note sans">共 <span class="mono">{{ formatCount(result.answered) }}</span> 份作答。文本内容请到答卷页查看。</p>
 </template>
 

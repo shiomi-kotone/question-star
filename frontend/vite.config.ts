@@ -4,6 +4,11 @@ import { defineConfig } from 'vitest/config'
 
 export default defineConfig({
   plugins: [vue()],
+  // 支持的浏览器（NFR-05）：Chrome、Edge 111 以上，Safari（含 iOS）16.4 以上，Firefox 121 以上。
+  // 下限来自用到的特性：正则后行断言（Safari 16.4）、CSS color-mix（Chrome 111）、:has()（Firefox 121，只用于装饰）。
+  build: {
+    target: ['chrome111', 'edge111', 'safari16.4', 'firefox121'],
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

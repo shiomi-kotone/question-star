@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { copyText } from '@/platform'
 import { ref, shallowRef, watch } from 'vue'
 import type { ApiError } from '@/api/http'
 import { createShare, listShares, revokeShare, shareUrl, type ShareLink } from '@/api/shares'
@@ -51,12 +52,7 @@ async function create() {
 }
 
 async function copy() {
-  try {
-    await navigator.clipboard.writeText(created.value)
-    copied.value = true
-  } catch {
-    copied.value = false
-  }
+  copied.value = await copyText(created.value)
 }
 
 async function revoke(id: number) {

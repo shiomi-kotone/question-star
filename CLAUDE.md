@@ -40,6 +40,7 @@ cd frontend && npm run build                # 类型检查并打包
 cd frontend && npm test                     # 前端测试
 cd frontend && npm run check:protocol       # 用 Schema 校验协议样例和量表
 python scripts/trace_matrix.py              # 重新生成 docs/追溯矩阵.md；加 --check 只检查
+python scripts/demo/seed_demo.py --user 用户名  # 生成一份带模拟答卷的演示问卷（要先启动后端）
 ```
 
 `mvn test` 里的 `ModelConsistencyTest` 核对 `docs/领域模型.md` 的类图和代码，改了类名或方法要同步改图。

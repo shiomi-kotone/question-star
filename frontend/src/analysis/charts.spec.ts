@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MatrixRowStat, OptionStat } from '@/api/analysis'
-import { arcPath, barWidth, chartColor, matrixColumns, mergeSmallOptions, npsShares, OTHER_VALUE, pieSlices, rangePosition, sliceLabelPoint } from './charts'
+import { arcPath, barWidth, chartColor, matrixColumns, mergeSmallOptions, npsShares, OTHER_VALUE, pieSlices, rangePosition, sliceLabelPoint, lineGeometry } from './charts'
 
 function option(value: string, count: number, percent: number | null = count): OptionStat {
   return { value, label: value, count, percent }
@@ -98,5 +98,30 @@ describe('比例和位置', () => {
       { id: 'r2', value: 'r2', label: 'r2', answered: 1, options: [option('2', 1), option('3', 0)] },
     ] satisfies MatrixRowStat[]
     expect(matrixColumns(rows).map((column) => column.value)).toEqual(['1', '2', '3'])
+  })
+})
+
+describe('折线图的几何（ANA-03）', () => {
+  const pad = { left: 40, right: 20, top: 10, bottom: 30 }
+  const option = (value: string, percent: number | null, count = 0) => ({ value, label: `${value} 分`, count, percent })
+
+  it('x 按选项顺序等距，y 按占比，上限取 10 的整数倍', () => {
+    // 绘图区宽 440、高 160；最大 37% → 上限 40%
+    const geometry = lineGeometry([option('1', 10), option('2', 37), option('3', 0)], 500, 200, pad)
+    expect(geometry.top).toBe(40)
+    expect(geometry.points.map((point) => point.x)).toEqual([40, 260, 480])
+    expect(geometry.points.map((point) => point.y)).toEqual([130, 22, 170])
+    expect(geometry.ticks).toEqual([
+      { percent: 0, y: 170 },
+      { percent: 20, y: 90 },
+      { percent: 40, y: 10 },
+    ])
+  })
+
+  it('全是 0、没有占比、只有一个选项时也画得出来', () => {
+    const flat = lineGeometry([option('1', 0), option('2', null)], 500, 200, pad)
+    expect(flat.top).toBe(10)
+    expect(flat.points.map((point) => point.y)).toEqual([170, 170])
+    expect(lineGeometry([option('1', 100)], 500, 200, pad).points[0]).toMatchObject({ x: 260, y: 10 })
   })
 })

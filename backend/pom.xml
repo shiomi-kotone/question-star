@@ -110,6 +110,8 @@
                 <targetPath>protocol</targetPath>
                 <includes>
                     <include>*.schema.json</include>
+                    <!-- 演示数据（OPS-02）用共享样例问卷生成 -->
+                    <include>samples/*.json</include>
                 </includes>
             </resource>
         </resources>

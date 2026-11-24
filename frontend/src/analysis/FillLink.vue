@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { copyText } from '@/platform'
 import { computed, onBeforeUnmount, ref } from 'vue'
 
 const props = defineProps<{ code: string }>()
@@ -15,10 +16,9 @@ function say(text: string) {
 }
 
 async function copy() {
-  try {
-    await navigator.clipboard.writeText(url.value)
+  if (await copyText(url.value)) {
     say('已复制')
-  } catch {
+  } else {
     input.value?.select()
     say('浏览器不允许自动复制，链接已选中，请按 Ctrl+C')
   }

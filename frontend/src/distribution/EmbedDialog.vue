@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { copyText } from '@/platform'
 import { computed, ref, watch } from 'vue'
 import type { Distribution } from '@/api/distributions'
 import UiDialog from '@/components/ui/UiDialog.vue'
@@ -24,12 +25,7 @@ watch(open, (isOpen) => {
 })
 
 async function copy() {
-  try {
-    await navigator.clipboard.writeText(snippet.value)
-    feedback.value = '已复制，粘贴到网页的 HTML 里就行'
-  } catch {
-    feedback.value = '浏览器不允许自动复制，请选中下面的代码手动复制'
-  }
+  feedback.value = (await copyText(snippet.value)) ? '已复制，粘贴到网页的 HTML 里就行' : '浏览器不允许自动复制，请选中下面的代码手动复制'
 }
 </script>
 

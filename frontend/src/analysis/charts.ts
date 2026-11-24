@@ -78,6 +78,46 @@ export function arcPath(cx: number, cy: number, r: number, startAngle: number, e
   return `M ${cx} ${cy} L ${point(cx, cy, r, startAngle)} A ${r} ${r} 0 ${large} 1 ${point(cx, cy, r, endAngle)} Z`
 }
 
+/** 折线图（ANA-03）的一个点：x、y 是 SVG 坐标，y 向下为正。 */
+export interface LinePoint {
+  value: string
+  label: string
+  count: number
+  percent: number | null
+  x: number
+  y: number
+}
+
+export interface LineGeometry {
+  points: LinePoint[]
+  /** y 轴的上限（百分数），取 10 的整数倍，至少 10。 */
+  top: number
+  /** 刻度线：0、一半、上限，各自的 y 坐标。 */
+  ticks: Array<{ percent: number; y: number }>
+}
+
+/**
+ * 折线图的几何（ANA-03）。只给有先后顺序的选项（打分、量表）用：x 按选项顺序等距排开，y 是占比。
+ * 无序的分类连成线会让人以为相邻两类之间有过渡，所以无序选项不提供折线图。
+ */
+export function lineGeometry(options: OptionStat[], width: number, height: number, padding: { left: number; right: number; top: number; bottom: number }): LineGeometry {
+  const percents = options.map((option) => (typeof option.percent === 'number' && Number.isFinite(option.percent) ? option.percent : 0))
+  const top = Math.max(10, Math.ceil(Math.max(0, ...percents) / 10) * 10)
+  const plotWidth = width - padding.left - padding.right
+  const plotHeight = height - padding.top - padding.bottom
+  const step = options.length > 1 ? plotWidth / (options.length - 1) : 0
+  const y = (percent: number) => round(padding.top + plotHeight * (1 - percent / top))
+  const points = options.map((option, index) => ({
+    value: option.value,
+    label: option.label,
+    count: option.count,
+    percent: option.percent,
+    x: round(options.length > 1 ? padding.left + step * index : padding.left + plotWidth / 2),
+    y: y(percents[index]!),
+  }))
+  return { points, top, ticks: [0, top / 2, top].map((percent) => ({ percent, y: y(percent) })) }
+}
+
 /** 比例条的长度，限制在 0 到 100。 */
 export function barWidth(percent: number | null | undefined): number {
   if (typeof percent !== 'number' || !Number.isFinite(percent)) return 0

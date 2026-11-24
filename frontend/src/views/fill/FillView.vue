@@ -1,5 +1,6 @@
 <script setup lang="ts">
 // 对应功能：FIL-01 手机优先、DST-09 URL 参数
+import { copyText, randomUUID } from '@/platform'
 import { computed, onBeforeUnmount, onMounted, provide, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
@@ -154,7 +155,7 @@ const hidden = computed(() => {
 })
 
 function newToken(): string {
-  return crypto.randomUUID()
+  return randomUUID()
 }
 
 /** 这台设备的随机标记。匿名问卷由后端直接忽略，其他问卷只存它的哈希（SEC-12）。 */
@@ -417,12 +418,7 @@ async function handoff() {
 }
 
 async function copyReceipt() {
-  try {
-    await navigator.clipboard.writeText(doneReceipt.value)
-    copied.value = true
-  } catch {
-    copied.value = false
-  }
+  copied.value = await copyText(doneReceipt.value)
 }
 
 let stopReporting: (() => void) | null = null

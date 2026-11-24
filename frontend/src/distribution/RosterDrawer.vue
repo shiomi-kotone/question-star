@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { copyText } from '@/platform'
 import { computed, ref, shallowRef, useId, watch } from 'vue'
 import type { Distribution } from '@/api/distributions'
 import type { ApiError } from '@/api/http'
@@ -105,12 +106,7 @@ function message(invitee: Invitee) {
 }
 
 async function copy(text: string, done: string) {
-  try {
-    await navigator.clipboard.writeText(text)
-    notice.value = done
-  } catch {
-    notice.value = '浏览器不允许自动复制，请换个浏览器或手动复制'
-  }
+  notice.value = (await copyText(text)) ? done : '浏览器不允许自动复制，请换个浏览器或手动复制'
 }
 
 function replaceOne(updated: Invitee) {
