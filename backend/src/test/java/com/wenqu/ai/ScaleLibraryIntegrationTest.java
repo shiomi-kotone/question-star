@@ -7,10 +7,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -107,12 +111,35 @@ class ScaleLibraryIntegrationTest {
         api.submit(api.start(api.fillCode(id)), answers, PATH);
     }
 
+    /**
+     * 随仓库提供的量表必须全部导入；restricted/ 被 Git 排除，干净检出里没有，有哪份就核对哪份。
+     * 不把 UWES、RAND 这些写死在断言里，否则干净环境跑不全绿。
+     */
     @Test
     void seederImportsTheLibrary() throws Exception {
         api.send(get(API + "/scales"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].slug", hasItems("ipip-bfm-50", "sus", "framework-seeq", "framework-dineserv", "framework-servqual",
-                        "framework-uwes", "scenario-course-evaluation", "scenario-canteen", "scenario-product-usability")));
+                        "scenario-course-evaluation", "scenario-canteen", "scenario-product-usability")));
+        List<String> restricted = restrictedIds();
+        if (!restricted.isEmpty()) {
+            api.send(get(API + "/scales")).andExpect(jsonPath("$[*].slug", hasItems(restricted.toArray(String[]::new))));
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<String> restrictedIds() throws Exception {
+        Path folder = Path.of("../data/scales/restricted");
+        if (!Files.isDirectory(folder)) {
+            return List.of();
+        }
+        List<String> ids = new ArrayList<>();
+        try (Stream<Path> files = Files.list(folder)) {
+            for (Path file : files.filter(candidate -> candidate.toString().endsWith(".json")).toList()) {
+                ids.add((String) json.readValue(Files.readString(file, StandardCharsets.UTF_8), Map.class).get("id"));
+            }
+        }
+        return ids;
     }
 
     @Test

@@ -365,7 +365,13 @@ async function submit() {
     if (target && !doneReceipt.value && !doneResult.value && !doneEcho.value) window.location.href = target
   } catch (cause) {
     const error = cause as ApiError
-    submitError.value = error.code === 'ANSWER_INVALID' ? '有些答案没有通过校验，请检查后再提交。' : error.message
+    if (error.code === 'ANSWER_INVALID') {
+      // FIL-04：服务端给了逐题的问题时标到题目上，翻到第一道所在的页
+      const located = runner.value.showServerProblems(error.details ?? [])
+      submitError.value = located > 0 ? `有 ${located} 道题需要修改，已经在题目下方标出。` : '有些答案没有通过校验，请检查后再提交。'
+    } else {
+      submitError.value = error.message
+    }
   } finally {
     submitting.value = false
   }

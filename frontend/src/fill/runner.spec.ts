@@ -108,3 +108,40 @@ describe('配额检查点（DST-10）', () => {
     expect(failing.assigning.value).toBe(false)
   })
 })
+
+describe('服务端拒绝提交时定位到题目（FIL-04）', () => {
+  function assignedRunner() {
+    return createRunner(definition, compiled, { assignments: { f_group: 'B' }, hidden: {}, seed: 's', initialAnswers: answered })
+  }
+
+  it('把 details 里的题标上服务端的原话，并翻到第一道所在的页', () => {
+    const runner = assignedRunner()
+    runner.index.value = runner.pages.value.length - 1
+    const located = runner.showServerProblems([
+      { itemId: 'i_rely', message: '数值超出允许的范围' },
+      { itemId: 'i_nps', message: '这道题必须回答' },
+    ])
+    expect(located).toBe(2)
+    expect(runner.page.value?.block.id).toBe('b_usage')
+    expect(runner.problems.value).toEqual([
+      { itemId: 'i_rely', message: '数值超出允许的范围' },
+      { itemId: 'i_nps', message: '这道题必须回答' },
+    ])
+  })
+
+  it('不在当前路径上的题、格式不对的条目不标；一道都标不上时不改页码和已有提示', () => {
+    const runner = assignedRunner()
+    runner.index.value = 1
+    const located = runner.showServerProblems([{ itemId: 'i_scene_a', message: '分到 A 组才有' }, { message: '没有题号' }, 'x', null])
+    expect(located).toBe(0)
+    expect(runner.index.value).toBe(1)
+    expect(runner.problems.value).toEqual([])
+  })
+
+  it('改了出错的题后，这道题的提示消失', () => {
+    const runner = assignedRunner()
+    runner.showServerProblems([{ itemId: 'i_grade', message: '不是有效的选项' }])
+    runner.setAnswer('年级', '2')
+    expect(runner.problems.value).toEqual([])
+  })
+})

@@ -47,6 +47,11 @@ export interface FillRunner {
   resolvePending(): Promise<boolean>
   previous(): void
   validateAll(): boolean
+  /**
+   * 提交被服务端拒绝时（FIL-04），把 details 里逐题的问题标到题目上并翻到第一道所在的页。
+   * 返回标上的题数；不认识的题（比如路径之外的）不标，返回 0 时调用方给统一提示。
+   */
+  showServerProblems(details: unknown[]): number
 }
 
 /** 用种子打乱，同一份答卷每次看到的顺序相同。 */
@@ -268,6 +273,22 @@ export function createRunner(
     return true
   }
 
+  function showServerProblems(details: unknown[]): number {
+    const onPath = new Set(pages.value.flatMap((candidate) => candidate.items.map((entry) => entry.item.id)))
+    const found: Problem[] = []
+    for (const detail of details) {
+      if (typeof detail !== 'object' || detail === null) continue
+      const { itemId, message } = detail as { itemId?: unknown; message?: unknown }
+      if (typeof itemId !== 'string' || !onPath.has(itemId) || found.some((problem) => problem.itemId === itemId)) continue
+      found.push({ itemId, message: typeof message === 'string' && message ? message : '这道题的答案没有通过校验' })
+    }
+    if (found.length === 0) return 0
+    problems.value = found
+    const first = pages.value.findIndex((candidate) => candidate.items.some((entry) => entry.item.id === found[0].itemId))
+    if (first >= 0) index.value = first
+    return found.length
+  }
+
   return {
     answers,
     pages,
@@ -286,5 +307,6 @@ export function createRunner(
     resolvePending,
     previous,
     validateAll,
+    showServerProblems,
   }
 }

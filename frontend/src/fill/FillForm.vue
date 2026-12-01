@@ -91,6 +91,11 @@ async function answer(item: Item, value: unknown) {
   else goNext()
 }
 
+/** 服务端拒绝提交后（FIL-04），出错的题已经标好，滚到第一道。 */
+watch(() => props.submitError, (message) => {
+  if (message && props.runner.problems.value.length > 0) void focusFirstProblem()
+})
+
 watch(() => props.runner.index.value, (next, previous) => {
   direction.value = next < previous ? 'back' : 'forward'
   whyOpen.value = null
