@@ -11,6 +11,7 @@ import { shouldIgnoreKey, useDeck } from './useDeck'
 /**
  * 答辩幻灯片。地址栏带 ?presenter 时是讲稿窗口，否则是投影窗口。
  *
+ * 鼠标：单击空白处下一步，右键上一步；点在按钮、标签页、链接上不翻页。
  * 按键：→ 空格 PageDown 下一步；← PageUp 上一步；Home 封面；End 致谢页；
  * G 总览（提问时跳备用页）；F 全屏；T 切换深浅色；B 显示或隐藏计时条；P 打开讲稿窗口；? 按键说明。
  */
@@ -61,12 +62,31 @@ function onKey(event: KeyboardEvent) {
   event.preventDefault()
 }
 
+/** 点在按钮、标签页、链接这类可操作的东西上，或者正在选文字时，不当作翻页。 */
+function isPlainClick(event: MouseEvent) {
+  const target = event.target as HTMLElement | null
+  if (target?.closest('button, a, input, select, textarea, label, [role="tab"], [role="button"]')) return false
+  return !window.getSelection()?.toString()
+}
+
+/** 左键单击空白处下一步，右键上一步（不弹出浏览器菜单）。 */
+function onStageClick(event: MouseEvent) {
+  if (event.button === 0 && isPlainClick(event)) deck.next()
+}
+
+function onStageContextMenu(event: MouseEvent) {
+  if (!isPlainClick(event)) return
+  event.preventDefault()
+  deck.prev()
+}
+
 onMounted(() => window.addEventListener('keydown', onKey))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 const keys: [string, string][] = [
   ['→ 空格 PageDown', '下一步'],
   ['← PageUp', '上一步'],
+  ['单击空白处 / 右键', '下一步 / 上一步'],
   ['Home / End', '封面 / 致谢页'],
   ['G', '总览，提问时跳到备用页'],
   ['F', '全屏'],
@@ -79,7 +99,7 @@ const keys: [string, string][] = [
 <template>
   <PresenterView v-if="presenter" :deck="deck" :talk-seconds="TALK_SECONDS" @overview="showOverview = true" />
 
-  <div v-else class="audience">
+  <div v-else class="audience" @click="onStageClick" @contextmenu="onStageContextMenu">
     <SlideStage
       :slide="deck.slide.value"
       :step="deck.at.value.step"
