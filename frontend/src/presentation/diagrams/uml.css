@@ -1,0 +1,207 @@
+/*
+ * UML 图的统一样式。图里只写类名，颜色全部来自 tokens.css，深浅色主题自动切换。
+ * 记号保持标准：实线关联、虚线依赖、开口箭头、实心箭头表示同步消息；
+ * 陶土橙只标出本页讲的那条主线，其余都是墨色和灰色。
+ */
+
+.uml {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  font-family: var(--font-sans);
+}
+
+/* 方框：类、对象、生命线头、构件、包、节点 */
+.uml .box {
+  fill: var(--surface-raised);
+  stroke: var(--line-ink);
+  stroke-width: 1.5;
+}
+
+.uml .box.is-key {
+  stroke: var(--clay);
+  stroke-width: 2.5;
+}
+
+.uml .box.is-soft {
+  fill: var(--surface);
+}
+
+/* 系统边界、泳道、节点外框这类容器 */
+.uml .frame {
+  fill: none;
+  stroke: var(--line-ink);
+  stroke-width: 1.5;
+}
+
+.uml .frame-fill {
+  fill: var(--surface);
+  stroke: var(--line-ink);
+  stroke-width: 1.5;
+}
+
+.uml .sep {
+  stroke: var(--line-ink);
+  stroke-width: 1;
+}
+
+/* 线 */
+.uml .line {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.6;
+}
+
+.uml .dash {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.6;
+  stroke-dasharray: 7 5;
+}
+
+.uml .lifeline {
+  fill: none;
+  stroke: var(--ink-muted);
+  stroke-width: 1.2;
+  stroke-dasharray: 6 6;
+}
+
+.uml .line.is-key,
+.uml .dash.is-key {
+  stroke: var(--clay);
+  stroke-width: 2.6;
+}
+
+/* 箭头 */
+.uml .head {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.uml .head.is-key {
+  stroke: var(--clay);
+  stroke-width: 2.6;
+}
+
+.uml .solid {
+  fill: var(--ink-soft);
+}
+
+.uml .solid.is-key {
+  fill: var(--clay);
+}
+
+/* 激活条 */
+.uml .activation {
+  fill: var(--surface);
+  stroke: var(--line-ink);
+  stroke-width: 1.2;
+}
+
+/* 起点、终点 */
+.uml .dot {
+  fill: var(--ink);
+}
+
+.uml .ring {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.uml .figure {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* 文字 */
+.uml .t {
+  fill: var(--ink);
+  font-size: 20px;
+}
+
+.uml .t-name {
+  fill: var(--ink);
+  font-size: 21px;
+  font-weight: 500;
+}
+
+.uml .t-mono {
+  fill: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 19px;
+}
+
+.uml .t-attr {
+  fill: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 17px;
+}
+
+.uml .t-label {
+  fill: var(--ink-muted);
+  font-size: 17px;
+}
+
+.uml .t-key {
+  fill: var(--primary-strong);
+  font-weight: 600;
+}
+
+.uml .t-title {
+  fill: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.uml .mid {
+  text-anchor: middle;
+}
+
+.uml .end {
+  text-anchor: end;
+}
+
+.uml .u {
+  text-decoration: underline;
+}
+
+/* 组合片段（alt）的框 */
+.uml .fragment {
+  fill: none;
+  stroke: var(--ink-muted);
+  stroke-width: 1.2;
+}
+
+.uml .fragment-tag {
+  fill: var(--surface);
+  stroke: var(--ink-muted);
+  stroke-width: 1.2;
+}
+
+.uml .guard-line {
+  stroke: var(--ink-muted);
+  stroke-width: 1.2;
+  stroke-dasharray: 6 4;
+}
+
+.uml .warn-text {
+  fill: var(--warning);
+}
+
+/* 切换时淡入，说明换了一张图 */
+.uml-fade-enter-active,
+.uml-fade-leave-active {
+  transition: opacity var(--dur) var(--ease-out);
+}
+
+.uml-fade-enter-from,
+.uml-fade-leave-to {
+  opacity: 0;
+}

@@ -1,0 +1,114 @@
+/*
+ * 答辩幻灯片的排版。舞台按 1600×900 设计，整体缩放到窗口大小，所以这里的字号用 px。
+ * 投影上字要大：正文 26px，最小的标注也不低于 18px。颜色、阴影、动效仍然只用 tokens.css 的变量。
+ */
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.deck-type {
+  --deck-display: 104px;
+  --deck-title: 50px;
+  --deck-lead: 32px;
+  --deck-body: 26px;
+  --deck-small: 21px;
+  --deck-note: 18px;
+}
+
+.deck-title {
+  font-family: var(--font-serif);
+  font-size: var(--deck-title);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+}
+
+.deck-kicker {
+  font-family: var(--font-sans);
+  font-size: var(--deck-note);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: var(--ink-muted);
+}
+
+.deck-lead {
+  font-family: var(--font-serif);
+  font-size: var(--deck-lead);
+  line-height: 1.55;
+}
+
+.deck-body {
+  font-family: var(--font-serif);
+  font-size: var(--deck-body);
+  line-height: 1.6;
+}
+
+.deck-small {
+  font-family: var(--font-sans);
+  font-size: var(--deck-small);
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+
+.deck-note {
+  font-family: var(--font-sans);
+  font-size: var(--deck-note);
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.deck-mono {
+  font-family: var(--font-mono);
+}
+
+/* 要点列表：左边一条短竖线，不用圆点。 */
+.deck-points {
+  display: grid;
+  gap: 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.deck-points > li {
+  padding-left: 22px;
+  border-left: 3px solid var(--line);
+}
+
+.deck-points > li.is-key {
+  border-left-color: var(--clay);
+}
+
+.deck-points strong {
+  font-weight: 500;
+}
+
+/* UML 关系、用例编号这类短标签。 */
+.deck-tag {
+  display: inline-block;
+  padding: 2px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--secondary);
+  font-family: var(--font-mono);
+  font-size: var(--deck-note);
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.deck-tag.is-brand {
+  background: var(--clay-tint);
+  color: var(--primary-strong);
+}
+
+/* 每页最多一处的硬阴影卡片，放最想让人记住的那句话。 */
+.deck-hard {
+  padding: 28px 32px;
+  border: 1.5px solid var(--line-ink);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-hard);
+}

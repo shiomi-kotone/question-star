@@ -24,6 +24,8 @@ data/scales/restricted/*
 .DS_Store
 Thumbs.db
 .claude/settings.local.json
+# scripts/start.ps1 记下自己启动的窗口
+.wenqu-run.json
 
 # Python
 __pycache__/

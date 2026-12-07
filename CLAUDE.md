@@ -32,10 +32,11 @@ scripts/    启动和停止项目专用的 MySQL
 ## 常用命令
 
 ```bash
-pwsh scripts/db-start.ps1                   # 启动数据库，开机后要先运行一次
+pwsh scripts/start.ps1                      # 一键启动数据库、后端、前端并打开幻灯片；关闭用 scripts/stop.ps1
+pwsh scripts/db-start.ps1                   # 只启动数据库，开机后要先运行一次
 cd backend && mvn test                      # 纯算法测试，不需要数据库
 cd backend && mvn spring-boot:run           # 启动后端，需要 config/application-local.yml
-cd frontend && npm run dev                  # 启动前端，http://localhost:5173
+cd frontend && npm run dev                  # 启动前端，http://localhost:5173，答辩幻灯片在 /presentation.html
 cd frontend && npm run build                # 类型检查并打包
 cd frontend && npm test                     # 前端测试
 cd frontend && npm run check:protocol       # 用 Schema 校验协议样例和量表

@@ -17,6 +17,16 @@
 
 ## 启动
 
+**一键启动（开发机）**
+
+```bash
+pwsh scripts/start.ps1
+```
+
+也可以双击 `scripts/start.cmd`。脚本依次启动数据库、后端、前端（后端和前端各开一个窗口），等后端健康检查通过后打开答辩幻灯片。`-Open app` 改为打开系统首页，`-Open none` 不打开浏览器。已经在运行的部分会跳过。关闭用 `pwsh scripts/stop.ps1`，它只关这个脚本启动的窗口，加 `-Database` 连数据库一起关。需要 PowerShell 7。
+
+下面是分步启动的方法。
+
 **1. 启动数据库**
 
 ```bash
