@@ -1,7 +1,7 @@
 /**
  * 实验三、四的交互数据。发布依据 SurveyService.publish(id, acknowledgeWarnings, acknowledgeBreaking)，
  * 提交依据 FillService.submit(sessionId, answers, path, …)。控制器和多个 Mapper 归并成“编辑页”“填写页”和“数据访问”。
- * 序列图和协作图用同一组消息，只是排列方式不同。
+ * 序列图和协作图用同一组调用消息和同一套编号（1、1.1、1.1.x）；协作图不画返回消息，序列图的返回消息不编号。
  */
 
 export interface Participant {
@@ -51,18 +51,18 @@ const submitPeople: Participant[] = [
 
 const publishHead = [
   msg('1', 0, 1, '确认发布'),
-  msg('2', 1, 2, 'publish(id, 确认标志)'),
-  msg('3', 2, 4, '锁定问卷并读取草稿'),
-  msg('4', 4, 2, '问卷和草稿', { reply: true }),
-  msg('5', 2, 3, 'compile(definition)'),
+  msg('1.1', 1, 2, '发布请求'),
+  msg('1.1.1', 2, 4, '锁定问卷、读取草稿'),
+  msg('', 4, 2, '问卷、草稿和当前发布版本', { reply: true }),
+  msg('1.1.2', 2, 3, '编译草稿'),
 ]
 
 const submitHead = [
   msg('1', 0, 1, '点击提交'),
-  msg('2', 1, 2, 'submit(sessionId, 答案, 路径)'),
-  msg('3', 2, 4, '锁定答卷并读取绑定版本'),
-  msg('4', 4, 2, '进行中答卷和快照', { reply: true }),
-  msg('5', 2, 3, '重放路径并校验答案'),
+  msg('1.1', 1, 2, '提交请求'),
+  msg('1.1.1', 2, 4, '锁定答卷、读取绑定版本'),
+  msg('', 4, 2, '进行中答卷和快照', { reply: true }),
+  msg('1.1.2', 2, 3, '重放路径并校验'),
 ]
 
 /** 正文页：发布成功的主流程。 */
@@ -71,11 +71,11 @@ export const publishSequence: SequenceSpec = {
   participants: publishPeople,
   rows: [
     ...publishHead,
-    msg('6', 3, 2, '校验通过', { reply: true }),
-    msg('7', 2, 4, '插入快照、更新发布指针', { key: true }),
-    msg('8', 4, 2, '写入结果', { reply: true }),
-    msg('9', 2, 1, '返回问卷详情', { reply: true }),
-    msg('10', 1, 0, '显示发布版本', { reply: true }),
+    msg('', 3, 2, '校验通过', { reply: true }),
+    msg('1.1.3', 2, 4, '写入快照、更新发布指针', { key: true }),
+    msg('', 4, 2, '写入结果', { reply: true }),
+    msg('', 2, 1, '返回问卷详情', { reply: true }),
+    msg('', 1, 0, '显示发布版本', { reply: true }),
   ],
 }
 
@@ -85,11 +85,11 @@ export const submitSequence: SequenceSpec = {
   participants: submitPeople,
   rows: [
     ...submitHead,
-    msg('6', 3, 2, '结果有效', { reply: true }),
-    msg('7', 2, 4, '更新答卷与状态', { key: true }),
-    msg('8', 4, 2, '写入结果', { reply: true }),
-    msg('9', 2, 1, '返回提交结果', { reply: true }),
-    msg('10', 1, 0, '显示结束页', { reply: true }),
+    msg('', 3, 2, '结果有效', { reply: true }),
+    msg('1.1.3', 2, 4, '保存答卷与状态', { key: true }),
+    msg('', 4, 2, '写入结果', { reply: true }),
+    msg('', 2, 1, '返回提交结果', { reply: true }),
+    msg('', 1, 0, '显示结束页', { reply: true }),
   ],
 }
 
@@ -100,18 +100,18 @@ export const publishFull: SequenceSpec = {
   fragmentSpan: [0, 4],
   rows: [
     ...publishHead,
-    msg('6', 3, 2, '诊断结果', { reply: true }),
+    msg('', 3, 2, '诊断结果', { reply: true }),
     guard('无错误，警告和破坏性改动已确认'),
-    msg('7', 2, 4, '插入快照、更新发布指针', { key: true }),
-    msg('8', 4, 2, '写入结果', { reply: true }),
-    msg('9', 2, 1, '返回问卷详情', { reply: true }),
-    msg('10', 1, 0, '显示发布版本', { reply: true }),
+    msg('1.1.3', 2, 4, '写入快照、更新发布指针', { key: true }),
+    msg('', 4, 2, '写入结果', { reply: true }),
+    msg('', 2, 1, '返回问卷详情', { reply: true }),
+    msg('', 1, 0, '显示发布版本', { reply: true }),
     guard('A：有编译错误'),
-    msg('7', 2, 1, '返回诊断，不写入', { reply: true }),
-    msg('8', 1, 0, '提示修改草稿', { reply: true }),
+    msg('', 2, 1, '返回诊断，不写入', { reply: true }),
+    msg('', 1, 0, '提示修改草稿', { reply: true }),
     guard('B：警告或破坏性改动未确认'),
-    msg('7', 2, 1, '要求确认发布风险', { reply: true }),
-    msg('8', 1, 0, '显示警告，确认后重提', { reply: true }),
+    msg('', 2, 1, '要求确认发布风险', { reply: true }),
+    msg('', 1, 0, '显示警告，确认后重提', { reply: true }),
   ],
 }
 
@@ -122,18 +122,18 @@ export const submitFull: SequenceSpec = {
   fragmentSpan: [0, 4],
   rows: [
     ...submitHead,
-    msg('6', 3, 2, '路径和校验结果', { reply: true }),
+    msg('', 3, 2, '路径和校验结果', { reply: true }),
     guard('路径一致，答案有效，规则通过'),
-    msg('7', 2, 4, '更新答卷与状态', { key: true }),
-    msg('8', 4, 2, '写入结果', { reply: true }),
-    msg('9', 2, 1, '返回提交结果', { reply: true }),
-    msg('10', 1, 0, '显示结束页', { reply: true }),
+    msg('1.1.3', 2, 4, '保存答卷与状态', { key: true }),
+    msg('', 4, 2, '写入结果', { reply: true }),
+    msg('', 2, 1, '返回提交结果', { reply: true }),
+    msg('', 1, 0, '显示结束页', { reply: true }),
     guard('A：客户端路径与重放路径不一致'),
-    msg('7', 2, 1, 'LOGIC_MISMATCH，不写入', { reply: true }),
-    msg('8', 1, 0, '提示刷新后重试', { reply: true }),
-    guard('答案校验未通过'),
-    msg('7', 2, 1, '逐题返回问题', { reply: true }),
-    msg('8', 1, 0, '标出要修改的题', { reply: true }),
+    msg('', 2, 1, 'LOGIC_MISMATCH，不写入', { reply: true }),
+    msg('', 1, 0, '提示刷新后重试', { reply: true }),
+    guard('B：答案校验未通过'),
+    msg('', 2, 1, '逐题返回问题', { reply: true }),
+    msg('', 1, 0, '标出要修改的题', { reply: true }),
   ],
 }
 
@@ -160,7 +160,7 @@ export const publishCollaboration: CollaborationSpec = {
     { n: '1.1', label: '发布请求' },
     { n: '1.1.1', label: '锁定问卷、读取草稿' },
     { n: '1.1.2', label: '编译草稿' },
-    { n: '1.1.3', label: '[通过] 写入快照、更新指针', key: true },
+    { n: '1.1.3', label: '[通过] 写入快照、更新发布指针', key: true },
   ],
 }
 
@@ -176,6 +176,6 @@ export const submitCollaboration: CollaborationSpec = {
     { n: '1.1', label: '提交请求' },
     { n: '1.1.1', label: '锁定答卷、读取绑定版本' },
     { n: '1.1.2', label: '重放路径并校验' },
-    { n: '1.1.3', label: '[通过] 保存答卷', key: true },
+    { n: '1.1.3', label: '[通过] 保存答卷与状态', key: true },
   ],
 }

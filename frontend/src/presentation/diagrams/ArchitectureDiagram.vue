@@ -3,7 +3,8 @@ import { computed } from 'vue'
 import { lastSegment, openHead, poly, type Point } from './geometry'
 
 /**
- * 实验七的三张架构图。包图和构件图用同一个布局：前端在上，两个业务模块居中，规则核心和数据访问在下，
+ * 实验七的三张架构图。包图和构件图用同一个布局：前端在上，两个业务模块居中，规则核心和持久层在下，
+ * 包图右下是外部库 MyBatis-Plus（Mapper 接口本身在 com.wenqu.survey 里），
  * 虚线箭头指向被依赖的一方。部署图按本机开发启动方式画四个节点。
  * 依据 README.md、frontend/vite.config.ts 和 backend 的 application.yml。
  */
@@ -27,7 +28,7 @@ const blocks = computed<Block[]>(() =>
         { name: '问卷管理', sub: 'com.wenqu.survey', x: 60, y: 220 },
         { name: '填答服务', sub: 'com.wenqu.fill', x: 600, y: 220 },
         { name: '规则核心', sub: 'com.wenqu.core', x: 60, y: 410, key: true },
-        { name: '数据访问', sub: 'Mapper · MyBatis-Plus', x: 600, y: 410 },
+        { name: '持久层框架', sub: 'MyBatis-Plus（外部库）', x: 600, y: 410 },
       ]
     : [
         { name: 'Vue 页面', sub: '编辑页 · 填写页', x: 330, y: 40 },
@@ -47,6 +48,8 @@ const deps = computed<{ points: Point[]; label?: string; at?: Point; anchor?: 's
     { points: [[720, 304], [720, 410]], label: component ? '持久化' : undefined, at: [732, 362], anchor: 'start' },
     { points: [[300, 290], [600, 444]], label: component ? '持久化' : undefined, at: [520, 386], anchor: 'start' },
     { points: [[600, 290], [300, 444]], label: component ? '校验' : undefined, at: [380, 386], anchor: 'end' },
+    // 填答包直接用问卷管理包里的实体和 Mapper（fill 引用 com.wenqu.survey）；构件图里这层关系由“数据映射”承担。
+    ...(component ? [] : [{ points: [[600, 262], [300, 262]] as Point[], label: '实体和 Mapper', at: [450, 252] as Point, anchor: 'mid' as const }]),
   ]
 })
 

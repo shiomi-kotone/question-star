@@ -22,7 +22,7 @@ const views = [
 ]
 
 const steps: Record<Flow, string[]> = {
-  publish: ['锁定问卷，读取草稿', '编译器检查错误和警告', '检查相对上一版的破坏性改动', '写入发布快照，更新发布指针'],
+  publish: ['锁定问卷，读取草稿和当前发布版本', '编译器检查错误和警告', '服务对比当前发布版本，检查破坏性改动', '写入发布快照，更新发布指针'],
   submit: ['锁定答卷', '按答卷绑定的版本读取快照', '重放路径，校验答案', '通过适用规则后写入结果'],
 }
 
@@ -50,7 +50,7 @@ const collaboration = computed(() => (flow.value === 'publish' ? publishCollabor
           <p class="deck-body">{{ text }}</p>
         </li>
       </ol>
-      <p class="deck-small">序列图看先后顺序，协作图看对象之间的连接，两张图是同一组消息。</p>
+      <p class="deck-small">序列图看先后顺序，协作图看对象之间的连接；两张图的调用消息和编号相同，协作图不画返回消息。</p>
     </div>
   </div>
 </template>

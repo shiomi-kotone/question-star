@@ -4,7 +4,7 @@ defineProps<{ step: number }>()
 const flow = [
   { who: '研究者', text: '描述研究目标' },
   { who: '模型服务', text: '返回问卷定义 JSON' },
-  { who: '问卷编译器', text: '协议校验和编译检查', loop: '有错误就交回模型修改，最多 3 次' },
+  { who: '问卷编译器', text: '协议校验和编译检查', loop: '有错误就交回模型修改，最多修改 2 次' },
   { who: '研究者', text: '预览，确认后才保存', key: true },
 ]
 </script>

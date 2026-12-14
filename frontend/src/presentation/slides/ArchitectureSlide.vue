@@ -24,11 +24,12 @@ const options = [
     </div>
     <ul class="deck-points side">
       <li>
-        <p class="deck-body">五个包，按职责划分</p>
+        <p class="deck-body">四个业务包，加一个外部库</p>
         <p class="deck-small">规则核心 com.wenqu.core 不依赖框架，有测试守住</p>
       </li>
       <li>
-        <p class="deck-body">两个服务共用规则核心和数据访问</p>
+        <p class="deck-body">两个服务共用规则核心和持久层</p>
+        <p class="deck-small">填答包还直接用问卷管理包里的实体和 Mapper</p>
       </li>
       <li class="is-key">
         <p class="deck-body">本机部署</p>

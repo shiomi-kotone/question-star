@@ -8,7 +8,7 @@ defineProps<{ step: number }>()
 const rows = [
   { lab: 'UC01', name: '创建与编辑草稿', system: 'UC1 设计问卷、UC2 配置逻辑和流程', actor: '研究者' },
   { lab: 'UC02', name: 'AI 辅助起草', system: 'UC13 AI 生成问卷', actor: '研究者、模型服务' },
-  { lab: 'UC03', name: '编译检查', system: 'UC3 检查问卷', actor: '被 UC04 包含' },
+  { lab: 'UC03', name: '编译检查', system: 'UC3 检查问卷', actor: '研究者；也被 UC04 包含' },
   { lab: 'UC04', name: '发布问卷', system: 'UC4 发布问卷', actor: '研究者', key: true },
   { lab: 'UC05', name: '管理投放', system: 'UC5 创建投放', actor: '研究者' },
   { lab: 'UC06', name: '查看分析与导出', system: 'UC11 分析数据、UC12 导出和分享报告', actor: '研究者' },
