@@ -18,7 +18,6 @@ const steps = ['打开演示问卷，当前发布第一版', '用投放链接开
     <div class="side">
       <p class="deck-small">对照第 5 页的对象图：发布第二版之后，这份答卷仍然对应第一版。</p>
       <a class="button button--ink open" :href="demoUrl" target="_blank" rel="noopener">打开问渠</a>
-      <p class="deck-note">演示步骤待在系统里逐步核对</p>
     </div>
   </div>
 </template>
