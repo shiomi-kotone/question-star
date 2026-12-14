@@ -15,7 +15,7 @@ defineProps<{ step: number }>()
       </li>
       <li class="is-key">
         <p class="deck-body">两条回边</p>
-        <p class="deck-small">编译错误退回修改；可修正的错误改完再交</p>
+        <p class="deck-small">发布有错误或风险未确认就退回；可修正的错误改完再交。回边先进合并节点</p>
       </li>
       <li>
         <p class="deck-body">正在作答的会话按旧快照处理</p>
