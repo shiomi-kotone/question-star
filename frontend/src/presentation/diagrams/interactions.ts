@@ -1,6 +1,7 @@
 /**
  * 实验三、四的交互数据。发布依据 SurveyService.publish(id, acknowledgeWarnings, acknowledgeBreaking)，
  * 提交依据 FillService.submit(sessionId, answers, path, …)。控制器和多个 Mapper 归并成“编辑页”“填写页”和“数据访问”。
+ * 发布时编译之后还会读取当前发布版本来比较破坏性改动（问卷发布过才有），这次读取没有单独画成消息，写在页面步骤和讲稿里。
  * 序列图和协作图用同一组调用消息和同一套编号（1、1.1、1.1.x）；协作图不画返回消息，序列图的返回消息不编号。
  */
 
@@ -53,7 +54,7 @@ const publishHead = [
   msg('1', 0, 1, '确认发布'),
   msg('1.1', 1, 2, '发布请求'),
   msg('1.1.1', 2, 4, '锁定问卷、读取草稿'),
-  msg('', 4, 2, '问卷、草稿和当前发布版本', { reply: true }),
+  msg('', 4, 2, '问卷和草稿', { reply: true }),
   msg('1.1.2', 2, 3, '编译草稿'),
 ]
 
