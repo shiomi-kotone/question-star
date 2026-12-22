@@ -64,6 +64,8 @@ export interface FillSession {
   state: string
   /** 服务端定下的隐藏字段（链接参数、名单列、链接名称），填写端按它走流程。 */
   hidden?: Record<string, Value>
+  /** 答卷绑定的版本，和页面手上的问卷不同时要按会话重新取。 */
+  versionId: number
 }
 
 export interface SubmitResult {

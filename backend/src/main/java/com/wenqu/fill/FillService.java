@@ -125,6 +125,7 @@ public class FillService {
      * sessionToken：这台设备上已有的会话（断点续答、凭回执码换设备）。它属于这个投放、还在作答中时，
      * 按“已经在填的人”的规则判断（DistributionAccess.continuing），不再看上限、个人码和密码，
      * 否则名单链接凭回执码续答、收满或设了密码的链接续答都会被挡在门外。
+     * <p>续答时返回答卷绑定的版本，不是当前发布的版本：作者中途改版以后，题目、路径和提交时的校验要用同一版（MGT-06）。
      */
     public PublicForm form(String code, String passToken, String inviteCode, String sessionToken) {
         Target target = target(code);
@@ -139,7 +140,7 @@ public class FillService {
         if (!"open".equals(status)) {
             return new PublicForm(status, target.survey().getTitle(), null, null, null, opensAt, closesAt, false, null, null);
         }
-        VersionRow version = versions.selectById(target.survey().getPublishedVersionId());
+        VersionRow version = versions.selectById(continuing ? session.getVersionId() : target.survey().getPublishedVersionId());
         Map<String, Object> definition = json.map(version.getDefinition());
         Map<String, Object> compiled = json.map(version.getCompiled());
         boolean interviewEnabled = interviews.available(definition);
@@ -804,7 +805,7 @@ public class FillService {
 
     private SessionView view(ResponseRow row) {
         return new SessionView(row.getClientToken(), json.map(row.getAssignments()), json.map(row.getAnswers()), row.getState(),
-                json.map(row.getHiddenFields()));
+                json.map(row.getHiddenFields()), row.getVersionId());
     }
 
     /**
@@ -825,7 +826,7 @@ public class FillService {
      * 和服务端重放用同一组值，否则用名单或链接名称做分支的问卷会出现 LOGIC_MISMATCH。
      */
     public record SessionView(String sessionId, Map<String, Object> assignments, Map<String, Object> answers, String state,
-                              Map<String, Object> hidden) {}
+                              Map<String, Object> hidden, Long versionId) {}
 
     /** receipt 只在这次新发了回执码时有值；receiptIssued 表示这份答卷有回执码（可能是之前发的）。 */
     /** result 是结果页（PKG-06），只有测评之类打开了结果反馈的问卷才有。 */

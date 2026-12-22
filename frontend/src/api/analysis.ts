@@ -1,6 +1,6 @@
 import type { Value } from '@/engine/types'
 import type { CodableItem } from './coding'
-import type { PlannedAnalysis } from '@/protocol/survey'
+import type { PlannedAnalysis, SurveyDefinition } from '@/protocol/survey'
 import { http } from './http'
 import type { Page } from './surveys'
 
@@ -54,6 +54,8 @@ export interface ResponseDetail extends ResponseSummary {
   hiddenFields: Record<string, Value>
   ending: string | null
   assignments: Record<string, Value>
+  /** 答卷绑定的那一版问卷，不是当前草稿（MGT-06）。 */
+  definition: SurveyDefinition
 }
 
 export interface OptionStat {

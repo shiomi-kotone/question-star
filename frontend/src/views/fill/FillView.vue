@@ -30,6 +30,7 @@ import {
   rosterDisclosure,
   savePass,
   startFailure,
+  VERSION_CHANGED_MESSAGE,
   verifyFailure,
 } from '@/fill/access'
 import { reportHeight } from '@/fill/embed'
@@ -172,15 +173,19 @@ function deviceId(): string | undefined {
   }
 }
 
+/** 本地存储用不了时只记在页面里，刷新后就没有了。 */
+let pageToken: string | null = null
+
 function savedToken(): string | null {
   try {
     return localStorage.getItem(tokenKey)
   } catch {
-    return null
+    return pageToken
   }
 }
 
 function rememberToken(token: string) {
+  pageToken = token
   try {
     localStorage.setItem(tokenKey, token)
   } catch {
@@ -189,6 +194,7 @@ function rememberToken(token: string) {
 }
 
 function forgetToken() {
+  pageToken = null
   try {
     localStorage.removeItem(tokenKey)
   } catch {
@@ -266,6 +272,13 @@ async function startFilling() {
       forgetReceipt(storeKey)
       resuming.value = false
       return startFilling()
+    }
+    if (session.versionId !== form.value?.versionId) {
+      // 会话绑定的版本和页面手上的不同（打开页面后作者发布了新版，或者接上了别的设备开始的旧版）：
+      // 按会话重新取问卷，说明可能也变了，回到欢迎页让填写者看过再继续（MGT-06）。
+      await open()
+      startError.value = VERSION_CHANGED_MESSAGE
+      return
     }
     sessionId.value = session.sessionId
     startHumanCheck(session.sessionId)

@@ -6,7 +6,7 @@ import ExportDialog from '@/analysis/ExportDialog.vue'
 import PagerBar from '@/analysis/PagerBar.vue'
 import StatusBlock from '@/analysis/StatusBlock.vue'
 import AiMark from '@/ai/AiMark.vue'
-import { blockLabel, buildAnswerList, describeAssignments, endingLabel, rawAnswerList } from '@/analysis/answers'
+import { blockLabel, buildAnswerList, describeAssignments, endingLabel } from '@/analysis/answers'
 import { formatDateTime, formatDuration, MISSING } from '@/analysis/format'
 import { responseStateFilters, responseStateLabels } from '@/analysis/labels'
 import { qualityLabel, qualityNote } from '@/analysis/quality'
@@ -14,8 +14,7 @@ import { batchResponses, getResponse, invalidateResponse, listResponses, restore
 import UiDialog from '@/components/ui/UiDialog.vue'
 import type { ApiError } from '@/api/http'
 import UiDrawer from '@/components/ui/UiDrawer.vue'
-import { getDraft, type Page } from '@/api/surveys'
-import type { SurveyDefinition } from '@/protocol/survey'
+import type { Page } from '@/api/surveys'
 
 const PAGE_SIZE = 20
 
@@ -34,8 +33,8 @@ const openNumber = ref<number | null>(null)
 const detail = shallowRef<ResponseDetail | null>(null)
 const detailLoading = ref(false)
 const detailError = ref('')
-const definition = shallowRef<SurveyDefinition | null>(null)
-const definitionMissing = ref(false)
+/** 题干、选项、结束页都按答卷自己那一版显示，作者后来改过的不算（MGT-06）。 */
+const definition = computed(() => detail.value?.definition ?? null)
 const changing = ref(false)
 const changeError = ref('')
 /** 批量操作（RSP-06）：选中的答卷编号，跨页保留，换状态筛选时清空。 */
@@ -85,8 +84,7 @@ let latestDetail = 0
 
 const answers = computed(() => {
   const current = detail.value
-  if (!current) return []
-  return definition.value ? buildAnswerList(definition.value, current.answers, current.path) : rawAnswerList(current.answers)
+  return current ? buildAnswerList(current.definition, current.answers, current.path) : []
 })
 
 const assignments = computed(() => (detail.value ? describeAssignments(definition.value, detail.value.assignments) : []))
@@ -137,22 +135,12 @@ function goTo(next: number) {
   void load()
 }
 
-async function ensureDefinition() {
-  if (definition.value) return
-  try {
-    definition.value = (await getDraft(surveyId)).definition
-    definitionMissing.value = false
-  } catch {
-    definitionMissing.value = true
-  }
-}
-
 async function loadDetail(id: number) {
   const ticket = ++latestDetail
   detailLoading.value = true
   detailError.value = ''
   try {
-    const [data] = await Promise.all([getResponse(id), ensureDefinition()])
+    const data = await getResponse(id)
     if (ticket === latestDetail) detail.value = data
   } catch (cause) {
     if (ticket === latestDetail) detailError.value = (cause as ApiError).message
@@ -317,11 +305,10 @@ onMounted(() => void load())
 
         <section>
           <h3>答案</h3>
-          <p v-if="definitionMissing" class="error">没有取到问卷定义，下面显示变量名和原始值。</p>
           <p v-if="answers.length === 0" class="hint">这份答卷没有答案。</p>
           <ol class="answers">
             <li v-for="entry in answers" :key="entry.key">
-              <p class="question">{{ entry.title }}<span v-if="entry.orphan" class="hint">（当前草稿里没有这道题）</span></p>
+              <p class="question">{{ entry.title }}<span v-if="entry.orphan" class="hint">（这一版问卷里没有这道题）</span></p>
               <p v-if="entry.view.kind === 'empty'" class="hint">未作答</p>
               <p v-else-if="entry.view.kind === 'text'" class="answer">{{ entry.view.text }}</p>
               <div v-else-if="entry.view.kind === 'interview'" class="interview">

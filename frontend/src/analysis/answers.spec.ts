@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Item, SurveyDefinition } from '@/protocol/survey'
-import { blockLabel, buildAnswerList, describeAssignments, endingLabel, formatAnswer, rawAnswerList } from './answers'
+import { blockLabel, buildAnswerList, describeAssignments, endingLabel, formatAnswer } from './answers'
 
 const choice: Item = {
   id: 'i1',
@@ -109,10 +109,6 @@ describe('答案列表', () => {
   it('定义里找不到的答案放在最后，不丢数据', () => {
     const list = buildAnswerList(definition, { old: [1, 2], grade: '1' }, ['b1'])
     expect(list.at(-1)).toMatchObject({ code: 'old', orphan: true, view: { kind: 'text', text: '[1,2]' } })
-  })
-
-  it('取不到定义时列出原始值', () => {
-    expect(rawAnswerList({ a: 1, b: null }).map((entry) => entry.code)).toEqual(['a'])
   })
 })
 

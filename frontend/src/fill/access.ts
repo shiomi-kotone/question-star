@@ -25,6 +25,9 @@ export function closedMessage(status: FormStatus | undefined, opensAt?: string |
 /** 配额已满（DST-10）时给填写者看的话，不说是哪一类人。 */
 export const QUOTA_FULL_MESSAGE = '和你情况相同的填写者名额已经满了，这次不用再填，感谢你的参与。'
 
+/** 页面上的问卷和会话绑定的版本不同，已经换成会话的那一版（MGT-06）。 */
+export const VERSION_CHANGED_MESSAGE = '这份问卷的内容和刚才显示的不同，已经更新。请看一遍上面的说明，再继续填写。'
+
 /** 开始作答失败时怎么处理：换成关闭页、回到密码页，或者在原地提示。 */
 export type StartFailure =
   | { kind: 'closed'; message: string; status?: FormStatus }

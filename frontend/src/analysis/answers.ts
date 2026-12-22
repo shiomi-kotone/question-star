@@ -18,7 +18,7 @@ export interface AnswerEntry {
   code: string
   title: string
   view: AnswerView
-  /** 定义里已经找不到这道题，比如草稿里删掉了。 */
+  /** 答卷那一版的定义里找不到这个变量名。 */
   orphan: boolean
 }
 
@@ -133,11 +133,6 @@ function orphanEntries(answers: Record<string, Value>, known: Set<string>): Answ
   return Object.entries(answers)
     .filter(([code, value]) => !known.has(code) && !isBlank(value))
     .map(([code, value]) => ({ key: `orphan:${code}`, code, title: code, view: { kind: 'text', text: rawText(value) }, orphan: true }))
-}
-
-/** 问卷定义取不到时的退路：只列变量名和原始值。 */
-export function rawAnswerList(answers: Record<string, Value>): AnswerEntry[] {
-  return orphanEntries(answers, new Set())
 }
 
 type Randomizer = Extract<FlowNode, { type: 'randomizer' }>

@@ -202,7 +202,8 @@ public class ResponseService {
         List<Object> flags = json.list(row.getQualityFlags());
         return new ResponseDetail(row.getId(), row.getState(), JsonColumns.instant(row.getSubmittedAt()), JsonColumns.instant(row.getStartedAt()),
                 row.getDurationMs(), version.getNumber(), flags, QualityGrade.of(flags), json.map(row.getAnswers()),
-                json.list(row.getPath()), json.map(row.getComputed()), json.map(row.getHiddenFields()), row.getEnding(), json.map(row.getAssignments()));
+                json.list(row.getPath()), json.map(row.getComputed()), json.map(row.getHiddenFields()), row.getEnding(), json.map(row.getAssignments()),
+                json.map(version.getDefinition()));
     }
 
     public record ResponsePage(List<ResponseItem> items, long total) {}
@@ -211,7 +212,8 @@ public class ResponseService {
     public record ResponseItem(Long id, String state, Instant submittedAt, Instant startedAt, Long durationMs, Integer versionNumber,
             List<Object> flags, QualityGrade.Grade quality, Map<String, Object> answers) {}
 
+    /** definition 是答卷绑定的那一版问卷：题目改过以后，旧答卷仍按填写者当时看到的题干和选项显示（MGT-06）。 */
     public record ResponseDetail(Long id, String state, Instant submittedAt, Instant startedAt, Long durationMs, Integer versionNumber,
             List<Object> flags, QualityGrade.Grade quality, Map<String, Object> answers, List<Object> path, Map<String, Object> computed,
-            Map<String, Object> hiddenFields, String ending, Map<String, Object> assignments) {}
+            Map<String, Object> hiddenFields, String ending, Map<String, Object> assignments, Map<String, Object> definition) {}
 }
