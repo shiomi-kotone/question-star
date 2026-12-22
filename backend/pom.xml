@@ -148,7 +148,7 @@
                 <configuration>
                     <!--
                         JDK 在 Windows 上用系统临时目录里的 Unix 域套接字建立 Selector。
-                        本机的临时目录是短文件名路径（C:\Users\YUKIMA~1\...），连接会报
+                        本机的临时目录是短文件名路径（C:\Users\XXXXXX~1\...），连接会报
                         "Unable to establish loopback connection"，HttpClient 和 HttpServer 都起不来。
                         把这个目录指到 target 就正常。
                         user.timezone：测试不经过 WenquApplication.main，在这里把 JVM 时区设成和数据库一致（见 main 的说明）。
