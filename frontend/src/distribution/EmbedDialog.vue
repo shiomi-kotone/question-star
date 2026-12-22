@@ -48,7 +48,7 @@ async function copy() {
       </div>
       <textarea class="code mono" readonly rows="8" :value="snippet" aria-label="嵌入代码" @focus="($event.target as HTMLTextAreaElement).select()" />
       <p class="muted small">
-        嵌入地址：<span class="mono">{{ embedUrl(origin, distribution.code) }}</span>。答辩演示时，外层页面要能访问到这台电脑的地址，localhost 只在本机有效。
+        嵌入地址：<span class="mono">{{ embedUrl(origin, distribution.code) }}</span>。外层页面要能访问到这台电脑的地址，localhost 只在本机有效。
       </p>
       <p class="feedback" aria-live="polite">{{ feedback }}</p>
     </div>

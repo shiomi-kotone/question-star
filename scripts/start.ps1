@@ -3,8 +3,7 @@
 一键启动问渠：数据库 → 后端 → 前端，等后端健康检查通过后打开浏览器。
 
 用法：
-  pwsh scripts/start.ps1                 # 启动后打开答辩幻灯片
-  pwsh scripts/start.ps1 -Open app       # 启动后打开系统首页
+  pwsh scripts/start.ps1                 # 启动后打开系统首页
   pwsh scripts/start.ps1 -Open none      # 只启动，不打开浏览器
 也可以双击 scripts/start.cmd。
 
@@ -12,8 +11,8 @@
 关闭用 scripts/stop.ps1，它只关这个脚本启动的窗口；数据库用 scripts/db-stop.ps1 关，或者 stop.ps1 -Database。
 #>
 param(
-    [ValidateSet('presentation', 'app', 'none')]
-    [string]$Open = 'presentation'
+    [ValidateSet('app', 'none')]
+    [string]$Open = 'app'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -135,10 +134,8 @@ $site = "http://localhost:$frontendPort"
 Write-Host ''
 Write-Host '全部就绪。' -ForegroundColor Green
 Write-Host "  系统      $site"
-Write-Host "  幻灯片    $site/presentation.html"
 Write-Host '  关闭      pwsh scripts/stop.ps1（加 -Database 连数据库一起关）'
 
 switch ($Open) {
-    'presentation' { Start-Process "$site/presentation.html" }
     'app' { Start-Process $site }
 }

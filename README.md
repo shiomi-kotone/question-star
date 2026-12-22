@@ -103,7 +103,7 @@ cd backend && mvn test
 cd frontend && npm test && npm run check:protocol
 ```
 
-后端 1237 个测试，前端 742 个（2026-12-21）。其中后端有 164 个默认跳过，它们需要真实数据库，个别需要真实模型。连库的运行方法见 [CLAUDE.md](CLAUDE.md)。
+后端 1237 个测试，前端 734 个（2026-12-21）。其中后端有 164 个默认跳过，它们需要真实数据库，个别需要真实模型。连库的运行方法见 [CLAUDE.md](CLAUDE.md)。
 
 `mvn test` 还会核对领域模型的类图和代码，两边不一致就失败。
 
@@ -112,7 +112,7 @@ cd frontend && npm test && npm run check:protocol
 | 目录 | 内容 |
 |---|---|
 | `backend/` | Spring Boot 后端，纯算法在 `com.wenqu.core` |
-| `frontend/` | Vue 3 前端和答辩幻灯片（`/presentation.html`） |
+| `frontend/` | Vue 3 前端 |
 | `protocol/` | 问卷和量表的 JSON Schema、前后端共用的用例 |
 | `data/scales/` | 量表数据 |
 | `design/prototype/` | 页面原型 |

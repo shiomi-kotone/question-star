@@ -2,9 +2,7 @@
 
 名称取自“问渠那得清如许，为有源头活水来”，logo 是水波纹。面向做研究的学生和课题组，特点是知情同意、随机分组、研究问题对照和问卷编译器。
 
-这是软件分析与建模的课程作业，以后写进简历，不公开上线。答辩只在自己的电脑上演示。作业要求必须有与 AI 相关的内容。
-
-老师对上一版的评价是“手敲一天就做完了”。判断一个功能值不值得做时，先想它能不能回答这个质疑。
+这是软件分析与建模的课程项目，代码公开，不部署上线。
 
 原则：**每个结论能追溯到数据，每道题能追溯到来源。**
 
@@ -32,11 +30,11 @@ scripts/    启动和停止项目专用的 MySQL
 ## 常用命令
 
 ```bash
-pwsh scripts/start.ps1                      # 一键启动数据库、后端、前端并打开幻灯片；关闭用 scripts/stop.ps1
+pwsh scripts/start.ps1                      # 一键启动数据库、后端、前端并打开系统首页；关闭用 scripts/stop.ps1
 pwsh scripts/db-start.ps1                   # 只启动数据库，开机后要先运行一次
 cd backend && mvn test                      # 纯算法测试，不需要数据库
 cd backend && mvn spring-boot:run           # 启动后端，需要 config/application-local.yml
-cd frontend && npm run dev                  # 启动前端，http://localhost:5173，答辩幻灯片在 /presentation.html
+cd frontend && npm run dev                  # 启动前端，http://localhost:5173
 cd frontend && npm run build                # 类型检查并打包
 cd frontend && npm test                     # 前端测试
 cd frontend && npm run check:protocol       # 用 Schema 校验协议样例和量表
@@ -72,7 +70,7 @@ python scripts/demo/seed_demo.py --user 用户名  # 生成一份带模拟答卷
 - 计算逻辑放进 `com.wenqu.core`，并写测试。统计结果的期望值要独立算出，不能用被测代码的输出。
 - 权限和校验放在后端，前端校验只用于提示。
 - 业务页面只用 `tokens.css` 的变量，不写死颜色。硬阴影每页最多一处。
-- 页面不引用外部字体或脚本，答辩时不能依赖网络。
+- 页面不引用外部字体或脚本，断网也要能用。
 
 ## 界面的层级和动效
 
@@ -100,7 +98,3 @@ python scripts/demo/seed_demo.py --user 用户名  # 生成一份带模拟答卷
 - 模型只做建议，用户确认后才生效。
 - 解读层只接收统计结果 JSON，不接触原始答卷，输出要经过数字校验。
 - 模型不可用时，核心流程必须照常运行。
-
-## 答辩前
-
-关掉代理，用手机流量把每个页面打开一遍。
