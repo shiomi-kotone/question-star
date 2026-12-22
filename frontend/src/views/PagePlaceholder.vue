@@ -11,7 +11,7 @@ defineProps<{
     <p class="kicker">{{ pageId }}</p>
     <h1>{{ title }}</h1>
     <p class="summary">{{ summary }}</p>
-    <p class="note sans">这个页面还没有实现。设计见画布，编号见 docs/页面清单.md。</p>
+    <p class="note sans">这个页面还没有实现。编号见 docs/页面清单.md。</p>
   </section>
 </template>
 

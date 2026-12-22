@@ -33,7 +33,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * 外部审查（docs/外部审查任务.md，2026-11-23）发现的问题的回归测试。复现代码来自审查报告，
+ * 外部审查（2026-11-23）发现的问题的回归测试。复现代码来自审查报告，
  * 编号对应报告里的条目；修法改变了接口行为的地方，按修好以后的行为写（注释里说明）。需要真实 MySQL。
  * <p>覆盖功能：ACC-05 填写者身份认证、QT-24 隐藏字段、LOG-08 题组逻辑。
  */

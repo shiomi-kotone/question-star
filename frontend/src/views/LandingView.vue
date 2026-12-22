@@ -64,7 +64,7 @@ const capabilities = [
     </main>
 
     <footer class="footer sans">
-      <span>问渠 · 软件分析与建模课程项目</span>
+      <span>问渠 · 面向研究的问卷系统</span>
       <span :class="['status', `status--${connection.tone}`]">{{ connection.label }}</span>
     </footer>
   </div>

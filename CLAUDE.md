@@ -2,7 +2,7 @@
 
 名称取自“问渠那得清如许，为有源头活水来”，logo 是水波纹。面向做研究的学生和课题组，特点是知情同意、随机分组、研究问题对照和问卷编译器。
 
-这是软件分析与建模的课程项目，代码公开，不部署上线。
+代码公开，不部署上线。提交里不要放密钥、个人信息和本机的用户目录。
 
 原则：**每个结论能追溯到数据，每道题能追溯到来源。**
 
@@ -22,7 +22,6 @@ backend/    Spring Boot。com.wenqu.core 是纯算法，不依赖框架，有测
 frontend/   Vue 应用，样式变量在 src/styles/tokens.css
 protocol/   问卷和量表的 JSON Schema、样例，前后端共用
 data/scales public 可进仓库；restricted 被 Git 排除，放有使用限制的量表
-design/prototype/  页面原型源文件
 docs/       需求和设计文档
 scripts/    启动和停止项目专用的 MySQL
 ```
@@ -50,7 +49,7 @@ python scripts/demo/seed_demo.py --user 用户名  # 生成一份带模拟答卷
 
 | 文档 | 内容 |
 |---|---|
-| docs/进度.md | **断点接续先看这里**：当前状态、待办、本机环境、开发记录 |
+| docs/进度.md | **断点接续先看这里**：当前状态、已知限制、没做的功能、开发环境 |
 | docs/功能清单.md | 全部功能编号和当前阶段范围 |
 | docs/功能细化.md | 编译规则、分析三层、自动归类的具体规则 |
 | docs/量表格式.md | 量表 JSON 格式、计分、授权、事后体检 |
@@ -59,8 +58,8 @@ python scripts/demo/seed_demo.py --user 用户名  # 生成一份带模拟答卷
 | docs/页面清单.md、docs/接口约定.md | 页面和接口 |
 | docs/设计规范.md | 配色、字体、层级和动效、组件 |
 | docs/设计巧思.md | 本项目的差异化设计 |
-
-在线画布：https://claude.ai/artifact/2kkPh5NvpdAaK8R53dRmJ4 ，打不开时看 `design/prototype/project/`。
+| docs/类与模块对照.md | 主要的类属于哪个模块、对应哪张表和页面；改了类名或换了包要同步 |
+| docs/功能介绍.md | 给外人看的功能介绍，含一分钟口述版；功能有增减时要同步 |
 
 ## 工作规则
 
